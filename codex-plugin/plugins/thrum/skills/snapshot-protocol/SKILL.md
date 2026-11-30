@@ -14,22 +14,23 @@ action.
 
 ### Step 1 — Resolve identity and your worktree
 
+Resolve your worktree through the daemon's authoritative, peercred-resolved
+identity. Stop if either command fails or prints an empty result. The worktree
+lookup must succeed before you use the agent name. The current directory and Git
+root can belong to another agent and must never supply a fallback path.
+
 ```bash
-# $REPO must be YOUR worktree — the directory `thrum prime` reads the restart
-# snapshot back from. Resolve it ONLY via the daemon's authoritative,
-# peercred-resolved identity (`thrum agent worktree --authoritative`) — NEVER
-# via `thrum whoami --field worktree` (cwd-resolved) or `git rev-parse
-# --show-toplevel` (also cwd-resolved). A cwd-derived pattern
-# could silently resolve to a DIFFERENT agent's worktree, or the main repo,
-# saving this snapshot where nothing ever reads it back. There is NO git
-# fallback — if the daemon can't answer, refuse and stop rather than guess.
-REPO=$(
-  thrum agent worktree --authoritative 2>/dev/null
-) || { echo "ERROR: cannot authoritatively resolve your worktree via the daemon. Refusing to fall back to cwd/git-toplevel — that would risk silently saving this snapshot to the wrong repo. Check daemon connectivity and retry."; exit 1; }
-[ -n "$REPO" ] || { echo "ERROR: thrum agent worktree --authoritative returned empty"; exit 1; }
-AGENT=$(set -o pipefail; thrum whoami --json | jq -r '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")') || { echo "ERROR: agent not registered"; exit 1; }
-[ -n "$AGENT" ] || { echo "ERROR: empty agent_id"; exit 1; }
-mkdir -p "${REPO}/.thrum/restart"
+thrum agent worktree --authoritative
+```
+
+```bash
+(set -o pipefail; thrum whoami --json | jq -er '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")')
+```
+
+Use the first command's path to create the restart directory in that worktree.
+
+```bash
+mkdir -p '/absolute/authoritative/worktree/.thrum/restart'
 ```
 
 ### Step 2 — Compose your continuation
@@ -205,10 +206,11 @@ table, or omit with an explicit "N/A: <reason>" rather than skipping silently.
 
 ### Step 3 — Write the continuation directly to your restart file
 
-Use your Write tool to save the composed continuation to:
+Use your Write tool to save the composed continuation to this path, using the
+worktree and agent name printed in Step 1:
 
 ```text
-${REPO}/.thrum/restart/${AGENT}.md
+/absolute/authoritative/worktree/.thrum/restart/resolved-agent-name.md
 ```
 
 `thrum prime` will auto-inject this file at next session start (whether wake

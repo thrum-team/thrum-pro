@@ -22,7 +22,8 @@ need the USER at their own terminal: say so before you start.
 - `quota-axi --version` must print exactly `0.1.68`. Any other version is reported as `version_mismatch`.
 - The binary must be on the PATH the daemon was STARTED with (launchd or systemd PATH, not your shell's). Install into a
   directory already on it, or start the daemon from an environment whose PATH has npm's global bin directory.
-  `thrum daemon restart` keeps the daemon's original environment, and a PATH set only in `.thrum/.env` does not
+  `thrum daemon restart` keeps the daemon's original `PATH` (it only forwards allowlisted caller keys: `USER`,
+  UTF-8-only `LANG`, `TZ`, `SSH_AUTH_SOCK`, and `SSH_AGENT_PID`), and a PATH set only in `.thrum/.env` does not
   override an existing one.
 
 ## 3. Choose the runtimes (ask the user)

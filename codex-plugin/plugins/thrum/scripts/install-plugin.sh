@@ -40,6 +40,8 @@ REF="${THRUM_INSTALL_REF:-main}"
 CODEX_HOME="${CODEX_HOME:-${HOME}/.codex}"
 CONFIG="${CODEX_HOME}/config.toml"
 STAGED_ROOT="${CODEX_HOME}/.tmp/marketplaces/${MARKETPLACE_NAME}"
+# A local marketplace directory (a checkout under test) is used in place: Codex takes no --ref for it and stages nothing.
+[[ -d "${REPO}" ]] && STAGED_ROOT="${REPO}"
 SOURCE_DIR="${STAGED_ROOT}/codex-plugin/plugins/${PLUGIN_NAME}"
 MANIFEST="${SOURCE_DIR}/.codex-plugin/plugin.json"
 CACHE_ROOT="${CODEX_HOME}/plugins/cache/${MARKETPLACE_NAME}/${PLUGIN_NAME}"
@@ -132,7 +134,13 @@ elif [[ ! -f "${MIGRATION_MARKER}" ]]; then
 fi
 
 # 2. Register or refresh the marketplace.
-if grep -q "^\\[marketplaces.${MARKETPLACE_NAME}\\]" "${CONFIG}"; then
+if [[ -d "${REPO}" ]]; then
+  # Registered from another source (git): re-register, so the manifest read below matches the marketplace.
+  if grep -q "^\\[marketplaces.${MARKETPLACE_NAME}\\]" "${CONFIG}" && ! grep -qxF "source = \"${REPO}\"" "${CONFIG}"; then
+    run_codex "codex plugin marketplace remove" codex plugin marketplace remove "${MARKETPLACE_NAME}"
+  fi
+  grep -qxF "source = \"${REPO}\"" "${CONFIG}" || run_codex "codex plugin marketplace add" codex plugin marketplace add "${REPO}"
+elif grep -q "^\\[marketplaces.${MARKETPLACE_NAME}\\]" "${CONFIG}"; then
   say "Marketplace ${MARKETPLACE_NAME} already registered; pulling latest revision."
   run_codex "codex plugin marketplace upgrade" codex plugin marketplace upgrade "${MARKETPLACE_NAME}"
 else

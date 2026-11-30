@@ -338,12 +338,15 @@ validation.**
 **Fallback — only if `--format` is unavailable (older binary):** read the bare
 exit status before stdout, then grep the raw pane by position, never by content
 (the raw footer's separators are U+00A0 non-breaking spaces, so `grep "Model: "`
-with a trailing space returns ZERO on a pane that plainly displays a model):
+with a trailing space returns ZERO on a pane that plainly displays a model). Use
+a fresh scratch file for the capture:
 
 ```bash
-out=$(thrum tmux capture <agent-name> --lines 12); rc=$?   # bare, NOT through a pipe
-[ $rc -ne 0 ] && echo "CAPTURE FAILED — this is NOT an empty pane" && exit 1
-printf '%s\n' "$out" | grep -v 'tmux capture' | grep 'Model:' | tail -1
+CAPTURE_FILE='/path/to/fresh/scratch/capture.txt'
+thrum tmux capture 'agent-name' --lines 12 > "$CAPTURE_FILE"
+rc=$?
+[ "$rc" -eq 0 ] || { echo "CAPTURE FAILED — this is NOT an empty pane"; exit 1; }
+grep -v 'tmux capture' "$CAPTURE_FILE" | grep 'Model:' | tail -1
 ```
 
 🔴 **PASS `--model` / `--effort` TO BOTH `tmux create` AND `tmux launch`.** They

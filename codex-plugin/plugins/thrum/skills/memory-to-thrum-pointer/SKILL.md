@@ -209,12 +209,11 @@ For a `WRONG` line:
 ### Using converted entries
 
 When a trigger matches what you are about to do, read the full rule before
-acting. The trigger is not the rule. The exact command, run from the thrum repo
-(thrum finds its daemon from the current directory, and the memory folder is not
-a repo):
+acting. The trigger is not the rule. The exact command, with the repo path
+supplied explicitly:
 
 ```bash
-cd <repo> && thrum memory show <ID> --format body --zoom full
+thrum --repo '/absolute/path/to/worktree' memory show 'THRUM_MEMORY_ID' --format body --zoom full
 ```
 
 If thrum is unreachable, find the topic file by its ID (grep above) and read it:
@@ -227,9 +226,9 @@ the space.
 ### Other runtimes (survey 2026-10-21, agents' own reports, mostly not measured)
 
 The pattern works on every runtime. What changes is where the index lives and
-where the skill is installed. In every case, spell out the read command with
-`cd <repo> &&`: no runtime resolves an ID by itself, and shells may be fresh
-subshells.
+where the skill is installed. In every case, specify the worktree with
+`thrum --repo '/absolute/path/to/worktree'` so a fresh shell resolves the
+correct worktree.
 
 | Runtime     | Where the trigger index goes (always loaded)        | Skill location                                    | Limits                                                                                                                                                    |
 | ----------- | --------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

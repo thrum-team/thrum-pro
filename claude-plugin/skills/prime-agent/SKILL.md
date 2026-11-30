@@ -34,13 +34,20 @@ message in the status report at end of session.
 **Run this exact diff against the last-seen skill set, then write the current
 set back so the NEXT wake compares against THIS wake.**
 
+Read the agent name first. Stop if the lookup fails or prints no name.
+
 ```bash
-ls .claude/skills/ > /tmp/current_skills.txt
-AGENT_NAME=$(thrum whoami --json | jq -r '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")')
-[ -n "$AGENT_NAME" ] || { echo "ERROR: agent not registered"; exit 1; }
-LAST_SEEN=".thrum/agents/${AGENT_NAME}/last_seen_skills.txt"
-if [ -f "${LAST_SEEN}" ]; then
-  diff "${LAST_SEEN}" /tmp/current_skills.txt || true
+(set -o pipefail; thrum whoami --json | jq -er '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")')
+```
+
+Use the printed name in the following block.
+
+```bash
+AGENT_NAME='resolved-agent-name'
+ls .claude/skills/ > /tmp/current_skills.txt || exit 1
+LAST_SEEN=".thrum/agents/$AGENT_NAME/last_seen_skills.txt"
+if [ -f "$LAST_SEEN" ]; then
+  diff "$LAST_SEEN" /tmp/current_skills.txt || true
 else
   echo "First wake for this agent — full skill library:"
   cat /tmp/current_skills.txt
@@ -56,9 +63,9 @@ fi
 # last_seen_skills.txt; the next wake's diff would then emit
 # "all skills new" (false-positive drift). Temp+mv eliminates the
 # partial-write window.
-mkdir -p ".thrum/agents/${AGENT_NAME}"
-cp /tmp/current_skills.txt "${LAST_SEEN}.tmp" && \
-  mv "${LAST_SEEN}.tmp" "${LAST_SEEN}"
+mkdir -p ".thrum/agents/$AGENT_NAME"
+cp /tmp/current_skills.txt "$LAST_SEEN.tmp" && \
+  mv "$LAST_SEEN.tmp" "$LAST_SEEN"
 ```
 
 When a new skill ships to `.claude/skills/`, the next wake's lean-prime
