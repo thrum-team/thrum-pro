@@ -1,5 +1,5 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It serves plugin 1.2.0-rc.8, built for thrum v1.2.0-rc.8. For the stable release, use `main` (v1.1.2).**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.2.0-rc.11, built for thrum v1.2.0-rc.11. For the stable release, use `main` (v1.1.2).**
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**

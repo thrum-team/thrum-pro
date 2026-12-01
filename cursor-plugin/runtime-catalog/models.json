@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plugin_version": "0.11.0-dev.1.526",
-  "catalog_revision": 3,
-  "generated_at": "2026-11-25T00:00:00Z",
+  "catalog_revision": 4,
+  "generated_at": "2026-12-01T00:00:00Z",
   "alias_version": 1,
   "runtimes": {
     "claude": {
@@ -396,36 +396,184 @@
       }
     },
     "antigravity": {
-      "date": "2026-11-18",
+      "date": "2026-12-01",
       "models": {
-        "gemini-3.8-flash": {
-          "canonical_id": "gemini-3.8-flash",
+        "gemini-4-neon": {
+          "canonical_id": "gemini-4-neon",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-low": {
+          "canonical_id": "gemini-4-neon-low",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-medium": {
+          "canonical_id": "gemini-4-neon-medium",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-high": {
+          "canonical_id": "gemini-4-neon-high",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-xhigh": {
+          "canonical_id": "gemini-4-neon-xhigh",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-carbon": {
+          "canonical_id": "gemini-4-carbon",
           "effort_policy": "fixed",
           "efforts": [
             "low",
             "medium",
             "high"
           ],
-          "family": "gemini-flash",
+          "family": "gemini-carbon",
+          "rank": 20
+        },
+        "gemini-4-carbon-low": {
+          "canonical_id": "gemini-4-carbon-low",
+          "effort_policy": "unsupported",
+          "family": "gemini-carbon",
+          "rank": 20
+        },
+        "gemini-4-carbon-medium": {
+          "canonical_id": "gemini-4-carbon-medium",
+          "effort_policy": "unsupported",
+          "family": "gemini-carbon",
+          "rank": 20
+        },
+        "gemini-4-carbon-high": {
+          "canonical_id": "gemini-4-carbon-high",
+          "effort_policy": "unsupported",
+          "family": "gemini-carbon",
+          "rank": 20
+        },
+        "gemini-4-hydrogen": {
+          "canonical_id": "gemini-4-hydrogen",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "family": "gemini-hydrogen",
           "rank": 10
         },
-        "gemini-3.8-flash-low": {
-          "canonical_id": "gemini-3.8-flash-low",
+        "gemini-4-hydrogen-low": {
+          "canonical_id": "gemini-4-hydrogen-low",
           "effort_policy": "unsupported",
-          "family": "gemini-flash",
+          "family": "gemini-hydrogen",
           "rank": 10
         },
-        "gemini-3.8-flash-medium": {
-          "canonical_id": "gemini-3.8-flash-medium",
+        "gemini-4-hydrogen-medium": {
+          "canonical_id": "gemini-4-hydrogen-medium",
           "effort_policy": "unsupported",
-          "family": "gemini-flash",
+          "family": "gemini-hydrogen",
           "rank": 10
         },
-        "gemini-3.8-flash-high": {
-          "canonical_id": "gemini-3.8-flash-high",
+        "gemini-4-hydrogen-high": {
+          "canonical_id": "gemini-4-hydrogen-high",
           "effort_policy": "unsupported",
-          "family": "gemini-flash",
+          "family": "gemini-hydrogen",
           "rank": 10
+        },
+        "gemini-4-hydrogen-xhigh": {
+          "canonical_id": "gemini-4-hydrogen-xhigh",
+          "effort_policy": "unsupported",
+          "family": "gemini-hydrogen",
+          "rank": 10
+        },
+        "claude-opus-5-5": {
+          "canonical_id": "claude-opus-5-5",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-opus-5-5-low": {
+          "canonical_id": "claude-opus-5-5-low",
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-opus-5-5-medium": {
+          "canonical_id": "claude-opus-5-5-medium",
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-opus-5-5-high": {
+          "canonical_id": "claude-opus-5-5-high",
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-sonnet-5-5": {
+          "canonical_id": "claude-sonnet-5-5",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "claude-sonnet-5-5-low": {
+          "canonical_id": "claude-sonnet-5-5-low",
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "claude-sonnet-5-5-medium": {
+          "canonical_id": "claude-sonnet-5-5-medium",
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "claude-sonnet-5-5-high": {
+          "canonical_id": "claude-sonnet-5-5-high",
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "gemini-pro-orchestrator": {
+          "canonical_id": "gemini-pro-orchestrator",
+          "effort_policy": "unsupported",
+          "family": "gemini-orchestrator",
+          "rank": 40
+        },
+        "gemini-pro-orchestrator-neon": {
+          "canonical_id": "gemini-pro-orchestrator-neon",
+          "effort_policy": "unsupported",
+          "family": "gemini-orchestrator",
+          "rank": 40
+        },
+        "gemini-pro-orchestrator-argon": {
+          "canonical_id": "gemini-pro-orchestrator-argon",
+          "effort_policy": "unsupported",
+          "family": "gemini-orchestrator",
+          "rank": 40
         }
       }
     }
