@@ -1,6 +1,6 @@
 ---
 name: memory-search-advanced
-description: "Use when running thrum memory search with RAG (--near), composing complex predicate stacks, paginating large result sets, interpreting MEM-001..010 hint codes, or diagnosing embedding adapter behavior. Loads three-vector ranking semantics, length-bias caveat, and the full hint catalog."
+description: ""
 version: "0.11.0"
 license: "Apache-2.0"
 ---

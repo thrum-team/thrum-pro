@@ -1,6 +1,6 @@
 ---
 name: fixing-documentation-errors
-description: "Use the moment you notice docs are wrong, stale, or incomplete - a missing flag, a help text or llms.txt that disagrees with behaviour, a broken example. Triggers include 'the docs don't mention X', 'llms.txt is out of date', 'this example is wrong'."
+description: ""
 ---
 
 # Fixing Documentation Errors

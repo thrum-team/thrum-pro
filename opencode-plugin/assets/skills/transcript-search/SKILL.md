@@ -1,6 +1,6 @@
 ---
 name: transcript-search
-description: "Use when you need to search past sessions, find what we decided about a topic, recall an earlier conversation, find where an agent discussed something, search agent history or transcripts, or work out which session mentioned a word, error or command. Covers thrum transcript search, show, threads, subagent and reindex - count first, narrow, search with a small limit, read one window, delegate broad questions to a cheap sub-agent."
+description: ""
 ---
 
 # Searching Past Sessions and Agent Transcripts

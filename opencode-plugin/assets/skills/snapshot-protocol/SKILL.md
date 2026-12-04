@@ -1,6 +1,6 @@
 ---
 name: snapshot-protocol
-description: "Use when composing a restart snapshot or continuation - snapshot structure, worktree resolution, write rules."
+description: ""
 ---
 
 # Snapshot Composition Protocol

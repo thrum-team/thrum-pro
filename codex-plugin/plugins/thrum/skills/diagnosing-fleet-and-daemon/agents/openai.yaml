@@ -1,4 +1,4 @@
 interface:
   display_name: "Diagnosing Fleet And Daemon"
-  short_description: "Use when the daemon or fleet looks broken - 'daemon down', 'connection refused', 'dial unix', 'database locked', 'agent looks dead', 'where is the daemon log'. Also use before restarting any daemon, for the pre-restart migration check."
-  default_prompt: "Use when the daemon or fleet looks broken - 'daemon down', 'connection refused', 'dial unix', 'database locked', 'agent looks dead', 'where is the daemon log'. Also use before restarting any daemon, for the pre-restart migration check."
+  short_description: "Diagnosing Fleet And Daemon"
+  default_prompt: "Diagnosing Fleet And Daemon"

@@ -237,11 +237,12 @@ if [ "$SNAPSHOT_OK" = 1 ] && [ "$SESSION_OK" = 1 ]; then
     exit 1
   fi
   PREAMBLE="${REPO}/.thrum/context/${AGENT}_preamble.md"
-  RESUME_PROMPT="Compaction complete. Do these two steps in order. STEP 1 - Read your role preamble with the Read tool, IN FULL: ${PREAMBLE}. Read every section to the last line. Do not skip, skim or stop at the first screen, and do not go to step 2 until you have read all of it. It holds your role's instructions, including how messages reach you (in tmux, messages arrive in your pane; never start a message listener). STEP 2 - Only after step 1, follow the Resume Plan in the auto-injected briefing (# Previous Session Context). If it is missing, read ${SNAPSHOT} or the newest *-restart.md in .thrum/agents/${AGENT}/sessions/ of the main repo, then execute its numbered resume plan."
+  RESUME_STEP="STEP 1 - Run thrum queue list and thrum state list, then reconcile both against current work."
+  RESUME_PROMPT="Compaction complete. $RESUME_STEP STEP 2 - Read your role preamble with the Read tool, IN FULL: ${PREAMBLE}. Read every section to the last line. Do not skip, skim or stop at the first screen, and do not go to step 3 until you have read all of it. It holds your role's instructions, including how messages reach you (in tmux, messages arrive in your pane; never start a message listener). STEP 3 - Follow the Resume Plan in the auto-injected briefing (# Previous Session Context). If it is missing, read ${SNAPSHOT} or the newest *-restart.md in .thrum/agents/${AGENT}/sessions/ of the main repo, then execute its numbered resume plan."
   PREAMBLE_NOTICE='Your role preamble was loaded into your system prompt at launch; do not read it again unless it was re-rendered since.'
   (set -o pipefail; perl -MPOSIX=setpgid -e '$p=fork // exit 1; $p or do { defined setpgid(0,0) or exit 1; exec @ARGV or exit 1 }; $SIG{ALRM}=sub { kill "KILL", -$p, $p }; alarm 1; waitpid($p,0) == $p or exit 1; exit($? != 0)' thrum agent preamble-in-prompt "$AGENT" </dev/null 2>/dev/null | cmp -s - <(printf '%s\n' "$PREAMBLE_NOTICE")) || PREAMBLE_NOTICE=""
   if [ -n "$PREAMBLE_NOTICE" ]; then
-    RESUME_PROMPT="Compaction complete. $PREAMBLE_NOTICE Follow the Resume Plan in the auto-injected briefing (# Previous Session Context). If it is missing, read ${SNAPSHOT} or the newest *-restart.md in .thrum/agents/${AGENT}/sessions/ of the main repo, then execute its numbered resume plan."
+    RESUME_PROMPT="Compaction complete. $RESUME_STEP $PREAMBLE_NOTICE STEP 2 - Follow the Resume Plan in the auto-injected briefing (# Previous Session Context). If it is missing, read ${SNAPSHOT} or the newest *-restart.md in .thrum/agents/${AGENT}/sessions/ of the main repo, then execute its numbered resume plan."
   fi
   if [ "$SEND_RC" -ne 0 ]; then
     echo "ERROR: thrum tmux send exited ${SEND_RC} — the daemon-routed self-send failed; it will NOT queue or deliver /compact."
@@ -359,7 +360,8 @@ intact (that is why your background loops and cron schedules kept running). Full
 `thrum prime` rebuilds identity + binding + full briefing for a NEW session; none
 of that is needed here. Resume LEAN, in this order:
 
-1. **Your Resume Plan arrives inline — do not go looking for the file.** The
+1. Run `thrum queue list` and `thrum state list`, then reconcile both against current work.
+2. **Your Resume Plan arrives inline — do not go looking for the file.** The
    `SessionStart` hook auto-injects a `thrum prime --light` briefing zero-turn,
    and its `# Previous Session Context` section carries your full snapshot,
    including the `ON RESUME` header; execute §16 from it. That prime ARCHIVES the
@@ -373,11 +375,11 @@ of that is needed here. Resume LEAN, in this order:
    exists; use the Read tool, not Bash sed/cat, on `~/.claude` paths) and run `thrum:prime-agent` manually as the
    fallback. Never manually
    run full `thrum prime` when the briefing is present.
-2. **A resume prompt starts your first turn.** Step 4 queued a "Compaction
+3. **A resume prompt starts your first turn.** Step 4 queued a "Compaction
    complete - please continue" prompt on the daemon right behind `/compact`; it
    is delivered once the pane is idle after compaction, so a turn starts even
    with an empty inbox.
-3. **Continue** from §16. Reconnect to your still-live background loops and
+4. **Continue** from §16. Reconnect to your still-live background loops and
    cron schedules rather than re-dispatching them.
 
 Two hooks fire on `/compact`: `PostCompact`

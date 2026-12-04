@@ -1,10 +1,6 @@
 ---
 name: diagnosing-fleet-and-daemon
-description:
-  "Use when the daemon or fleet looks broken - 'daemon down', 'connection
-  refused', 'dial unix', 'database locked', 'agent looks dead', 'where is the
-  daemon log'. Also use before restarting any daemon, for the pre-restart
-  migration check."
+description: "Diagnosing Fleet And Daemon"
 # source: claude-plugin/skills/diagnosing-fleet-and-daemon/SKILL.md
 ---
 

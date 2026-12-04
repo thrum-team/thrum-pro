@@ -1,8 +1,6 @@
 ---
 name: stamp-protocol
-description:
-  "Use when stamping a plan, prompt, or snapshot - Authored-against format,
-  derivation commands, never-type rule."
+description: "Stamp Protocol"
 # source: claude-plugin/skills/stamp-protocol/SKILL.md
 ---
 
