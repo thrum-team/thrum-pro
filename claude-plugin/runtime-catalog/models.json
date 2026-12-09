@@ -1,13 +1,26 @@
 {
   "schema_version": 1,
   "plugin_version": "0.11.0-dev.1.526",
-  "catalog_revision": 1,
-  "generated_at": "2026-11-22T00:00:00Z",
+  "catalog_revision": 4,
+  "generated_at": "2026-12-01T00:00:00Z",
   "alias_version": 1,
   "runtimes": {
     "claude": {
       "date": "2026-11-20",
       "models": {
+        "claude-fable-5-2": {
+          "canonical_id": "claude-fable-5-2",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "family": "claude-fable",
+          "rank": 40
+        },
         "claude-opus-5-5": {
           "canonical_id": "claude-opus-5-5",
           "effort_policy": "fixed",
@@ -17,7 +30,9 @@
             "high",
             "xhigh",
             "max"
-          ]
+          ],
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-sonnet-5-5": {
           "canonical_id": "claude-sonnet-5-5",
@@ -28,11 +43,15 @@
             "high",
             "xhigh",
             "max"
-          ]
+          ],
+          "family": "claude-sonnet",
+          "rank": 20
         },
         "claude-haiku-5-5": {
           "canonical_id": "claude-haiku-5-5",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "claude-haiku",
+          "rank": 10
         }
       }
     },
@@ -49,7 +68,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-sol",
+          "rank": 34
         },
         "gpt-6.2-astra": {
           "canonical_id": "gpt-6.2-astra",
@@ -61,7 +82,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-astra",
+          "rank": 42
         },
         "gpt-6.1-terra": {
           "canonical_id": "gpt-6.1-terra",
@@ -73,7 +96,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-terra",
+          "rank": 22
         },
         "gpt-6.1-sol": {
           "canonical_id": "gpt-6.1-sol",
@@ -85,7 +110,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-sol",
+          "rank": 33
         },
         "gpt-6-astra": {
           "canonical_id": "gpt-6-astra",
@@ -97,7 +124,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-astra",
+          "rank": 41
         },
         "gpt-6-sol": {
           "canonical_id": "gpt-6-sol",
@@ -109,7 +138,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-sol",
+          "rank": 32
         },
         "gpt-6-luna": {
           "canonical_id": "gpt-6-luna",
@@ -120,7 +151,9 @@
             "high",
             "xhigh",
             "max"
-          ]
+          ],
+          "family": "gpt-luna",
+          "rank": 12
         },
         "gpt-5.6-sol": {
           "canonical_id": "gpt-5.6-sol",
@@ -132,7 +165,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-sol",
+          "rank": 31
         },
         "gpt-5.6-terra": {
           "canonical_id": "gpt-5.6-terra",
@@ -144,7 +179,9 @@
             "xhigh",
             "max",
             "ultra"
-          ]
+          ],
+          "family": "gpt-terra",
+          "rank": 21
         },
         "gpt-5.6-luna": {
           "canonical_id": "gpt-5.6-luna",
@@ -155,7 +192,9 @@
             "high",
             "xhigh",
             "max"
-          ]
+          ],
+          "family": "gpt-luna",
+          "rank": 11
         }
       }
     },
@@ -164,11 +203,15 @@
       "models": {
         "gpt-6.2-sol": {
           "canonical_id": "gpt-6.2-sol",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "gpt-sol",
+          "rank": 34
         },
         "gpt-5.6-luna": {
           "canonical_id": "gpt-5.6-luna",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "gpt-luna",
+          "rank": 11
         }
       }
     },
@@ -177,67 +220,99 @@
       "models": {
         "claude-opus-5-5-low": {
           "canonical_id": "claude-opus-5-5-low",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-low-fast": {
           "canonical_id": "claude-opus-5-5-low-fast",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-medium": {
           "canonical_id": "claude-opus-5-5-medium",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-medium-fast": {
           "canonical_id": "claude-opus-5-5-medium-fast",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-high": {
           "canonical_id": "claude-opus-5-5-high",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-high-fast": {
           "canonical_id": "claude-opus-5-5-high-fast",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-xhigh": {
           "canonical_id": "claude-opus-5-5-xhigh",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-xhigh-fast": {
           "canonical_id": "claude-opus-5-5-xhigh-fast",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-max": {
           "canonical_id": "claude-opus-5-5-max",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-opus-5-5-max-fast": {
           "canonical_id": "claude-opus-5-5-max-fast",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
         },
         "claude-sonnet-5-5-low": {
           "canonical_id": "claude-sonnet-5-5-low",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
         },
         "claude-sonnet-5-5-medium": {
           "canonical_id": "claude-sonnet-5-5-medium",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
         },
         "claude-sonnet-5-5-high": {
           "canonical_id": "claude-sonnet-5-5-high",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
         },
         "claude-sonnet-5-5-xhigh": {
           "canonical_id": "claude-sonnet-5-5-xhigh",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
         },
         "claude-sonnet-5-5-max": {
           "canonical_id": "claude-sonnet-5-5-max",
-          "effort_policy": "unsupported"
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
         },
         "auto": {
           "canonical_id": "auto",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "auto",
+          "rank": 0
         }
       }
     },
@@ -254,7 +329,9 @@
             "high",
             "xhigh",
             "max"
-          ]
+          ],
+          "family": "muse-ember",
+          "rank": 10
         },
         "muse-wonder-1.0": {
           "canonical_id": "muse-wonder-1.0",
@@ -266,19 +343,27 @@
             "high",
             "xhigh",
             "max"
-          ]
+          ],
+          "family": "muse-wonder",
+          "rank": 31
         },
         "muse-wonder-full-1.0": {
           "canonical_id": "muse-wonder-full-1.0",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "muse-wonder",
+          "rank": 32
         },
         "muse-spark-1.2": {
           "canonical_id": "muse-spark-1.2",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "muse-spark",
+          "rank": 21
         },
         "muse-spark-1.3": {
           "canonical_id": "muse-spark-1.3",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "muse-spark",
+          "rank": 22
         }
       }
     },
@@ -292,41 +377,203 @@
             "low",
             "high",
             "max"
-          ]
+          ],
+          "family": "glm-flash",
+          "rank": 10
         },
         "zai-coding-plan/glm-5.3": {
           "canonical_id": "zai-coding-plan/glm-5.3",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "glm",
+          "rank": 22
         },
         "zai-coding-plan/glm-5.3-highspeed": {
           "canonical_id": "zai-coding-plan/glm-5.3-highspeed",
-          "effort_policy": "unconstrained"
+          "effort_policy": "unconstrained",
+          "family": "glm",
+          "rank": 21
         }
       }
     },
     "antigravity": {
-      "date": "2026-11-18",
+      "date": "2026-12-01",
       "models": {
-        "gemini-3.8-flash": {
-          "canonical_id": "gemini-3.8-flash",
+        "gemini-4-neon": {
+          "canonical_id": "gemini-4-neon",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-low": {
+          "canonical_id": "gemini-4-neon-low",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-medium": {
+          "canonical_id": "gemini-4-neon-medium",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-high": {
+          "canonical_id": "gemini-4-neon-high",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-neon-xhigh": {
+          "canonical_id": "gemini-4-neon-xhigh",
+          "effort_policy": "unsupported",
+          "family": "gemini-neon",
+          "rank": 30
+        },
+        "gemini-4-carbon": {
+          "canonical_id": "gemini-4-carbon",
           "effort_policy": "fixed",
           "efforts": [
             "low",
             "medium",
             "high"
-          ]
+          ],
+          "family": "gemini-carbon",
+          "rank": 20
         },
-        "gemini-3.8-flash-low": {
-          "canonical_id": "gemini-3.8-flash-low",
-          "effort_policy": "unsupported"
+        "gemini-4-carbon-low": {
+          "canonical_id": "gemini-4-carbon-low",
+          "effort_policy": "unsupported",
+          "family": "gemini-carbon",
+          "rank": 20
         },
-        "gemini-3.8-flash-medium": {
-          "canonical_id": "gemini-3.8-flash-medium",
-          "effort_policy": "unsupported"
+        "gemini-4-carbon-medium": {
+          "canonical_id": "gemini-4-carbon-medium",
+          "effort_policy": "unsupported",
+          "family": "gemini-carbon",
+          "rank": 20
         },
-        "gemini-3.8-flash-high": {
-          "canonical_id": "gemini-3.8-flash-high",
-          "effort_policy": "unsupported"
+        "gemini-4-carbon-high": {
+          "canonical_id": "gemini-4-carbon-high",
+          "effort_policy": "unsupported",
+          "family": "gemini-carbon",
+          "rank": 20
+        },
+        "gemini-4-hydrogen": {
+          "canonical_id": "gemini-4-hydrogen",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "family": "gemini-hydrogen",
+          "rank": 10
+        },
+        "gemini-4-hydrogen-low": {
+          "canonical_id": "gemini-4-hydrogen-low",
+          "effort_policy": "unsupported",
+          "family": "gemini-hydrogen",
+          "rank": 10
+        },
+        "gemini-4-hydrogen-medium": {
+          "canonical_id": "gemini-4-hydrogen-medium",
+          "effort_policy": "unsupported",
+          "family": "gemini-hydrogen",
+          "rank": 10
+        },
+        "gemini-4-hydrogen-high": {
+          "canonical_id": "gemini-4-hydrogen-high",
+          "effort_policy": "unsupported",
+          "family": "gemini-hydrogen",
+          "rank": 10
+        },
+        "gemini-4-hydrogen-xhigh": {
+          "canonical_id": "gemini-4-hydrogen-xhigh",
+          "effort_policy": "unsupported",
+          "family": "gemini-hydrogen",
+          "rank": 10
+        },
+        "claude-opus-5-5": {
+          "canonical_id": "claude-opus-5-5",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-opus-5-5-low": {
+          "canonical_id": "claude-opus-5-5-low",
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-opus-5-5-medium": {
+          "canonical_id": "claude-opus-5-5-medium",
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-opus-5-5-high": {
+          "canonical_id": "claude-opus-5-5-high",
+          "effort_policy": "unsupported",
+          "family": "claude-opus",
+          "rank": 30
+        },
+        "claude-sonnet-5-5": {
+          "canonical_id": "claude-sonnet-5-5",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "claude-sonnet-5-5-low": {
+          "canonical_id": "claude-sonnet-5-5-low",
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "claude-sonnet-5-5-medium": {
+          "canonical_id": "claude-sonnet-5-5-medium",
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "claude-sonnet-5-5-high": {
+          "canonical_id": "claude-sonnet-5-5-high",
+          "effort_policy": "unsupported",
+          "family": "claude-sonnet",
+          "rank": 20
+        },
+        "gemini-pro-orchestrator": {
+          "canonical_id": "gemini-pro-orchestrator",
+          "effort_policy": "unsupported",
+          "family": "gemini-orchestrator",
+          "rank": 40
+        },
+        "gemini-pro-orchestrator-neon": {
+          "canonical_id": "gemini-pro-orchestrator-neon",
+          "effort_policy": "unsupported",
+          "family": "gemini-orchestrator",
+          "rank": 40
+        },
+        "gemini-pro-orchestrator-argon": {
+          "canonical_id": "gemini-pro-orchestrator-argon",
+          "effort_policy": "unsupported",
+          "family": "gemini-orchestrator",
+          "rank": 40
         }
       }
     }

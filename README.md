@@ -40,15 +40,28 @@ matching section below.
 
 ---
 
-## New in 1.1.2
+## New in 1.2.0
 
-**Role bundles (Pro).** Package a role, with its role files and skills, as one zip and
-install it on any machine with `thrum roles bundle install <zip>`. Use `list`, `pack`
-and `remove` to manage bundles, or the new **Roles** tab in Settings. An install archives
-any bundle it replaces (nothing is deleted), and the bundle's skills are copied into an
-agent's worktree before the agent starts. See `thrum roles bundle --help`.
+**Agent lifecycle.** `thrum agent restore` brings back a retired agent's worktree from
+its newest salvage archive; `thrum agent resume` relaunches a stale or sleeping agent into
+an earlier session (Pro). Sleep, wake and cleanup no longer stall on unpaired daemons,
+and `thrum agent purge-candidates` explains which agents can be purged and why.
 
-Plus several stability and UI fixes. 1.1.2 makes no database change.
+**Mac app and iPhone app (beta).** Pair a phone from Settings over Tailscale or a plain
+LAN, see your agents, send messages and keys (including to agents on paired daemons),
+read files and pictures, and choose which notifications reach the phone. Settings
+also lists the notifications that were sent.
+
+**Transcripts and search.** The web Conversation view shows sub-agent threads, Codex
+approvals, compaction summaries and pasted images. `thrum transcript search` covers more
+rows, including tool inputs and errors.
+
+**Memory and settings.** Semantic memory search; memory rules reach the agent through the
+hook. Settings gains an Accounts tab (usage per account, with notices at 90 and 95 percent),
+a Prompts tab for permission-prompt routing, and secret versions in Vault.
+
+Plus many fixes and performance work since 1.1.2. 1.2.0 migrates the database one way
+on first start (an older binary cannot read it); take a `thrum backup` before upgrading.
 
 ---
 
@@ -386,7 +399,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.1.2 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.0 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

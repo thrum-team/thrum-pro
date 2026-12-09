@@ -145,15 +145,16 @@ before the snapshot was ever relocated (permanent data-loss risk if the worktree
 was reaped first) and left the roster row reading `active` after the pane was
 already gone — a "ghost-active" agent.
 
-**Critical: the daemon kills YOUR OWN pane mid-call, as part of this same RPC's
-teardown stage.** A successful self-park is therefore observed, from inside this
-pane, as the CLI call's transport dying — connection reset, EOF, or broken pipe
-— NOT a clean JSON response; the pane is gone before a response can reach it.
-**Do not retry** `thrum agent sleep` on transport loss after dispatch, and **do
-not treat transport loss as a failure.** It is the expected signal that
-self-park succeeded. A real failure (a gate, relocation, or teardown error) is
-signaled by the RPC returning an explicit error message BEFORE the pane dies —
-that is the only failure signal observable from inside this pane. If independent
+**Self-sleep (`$thrum:thrum-sleep` from inside your own pane):** The daemon
+kills YOUR OWN pane mid-call, as part of this same RPC's teardown stage. A
+successful self-park is therefore observed, from inside this pane, as the CLI
+call's transport dying — connection reset, EOF, or broken pipe — NOT a clean
+JSON response; the pane is gone before a response can reach it. **Do not retry**
+`thrum agent sleep` on transport loss after dispatch, and **do not treat
+transport loss as a failure.** It is the expected signal that self-park
+succeeded. A real failure (a gate, relocation, or teardown error) is signaled by
+the RPC returning an explicit error message BEFORE the pane dies — that is the
+only failure signal observable from inside this pane. If independent
 confirmation is needed, it must come from a DIFFERENT caller (this pane will be
 gone) checking `thrum team` afterward.
 
@@ -161,6 +162,15 @@ gone) checking `thrum team` afterward.
 `agent.sleep`'s relocate-before-kill ordering and daemon bookkeeping entirely —
 reintroducing the exact data-loss and ghost-active bug this ceremony exists to
 close.
+
+**Remote/operator sleep (`thrum agent sleep --agent <agent>` from another
+caller):** Unlike self-sleep, a remote caller stays alive to receive the RPC
+response and exit code. The self-heal and snapshot waits use 300s report-only
+bounds. If a bound is reached, the RPC returns `still_working: true` and the CLI
+**exits non-zero (exit 1)** to signal that the agent is still working (not
+parked yet), without killing the session early; the reconciler tracks the
+agent's state from there. Pass `--force` only when you intentionally want to
+bypass the wait and tear down immediately.
 
 ### How wake works
 

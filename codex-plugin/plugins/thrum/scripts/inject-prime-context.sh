@@ -37,8 +37,14 @@ fi
 export THRUM_PRIME_SOURCE="$HOOK_SOURCE"
 
 # Project doesn't use thrum — silent no-op.
-if ! command -v thrum >/dev/null 2>&1; then
+thrum_path=$(command -v thrum || true)
+if [[ ! -f "$thrum_path" || ! -x "$thrum_path" ]]; then
   exit 0
+fi
+
+PRIME_VERSION_ARGS=()
+if [ -n "${THRUM_CODEX_PLUGIN_VERSION:-}" ]; then
+  PRIME_VERSION_ARGS=(--plugin-version "$THRUM_CODEX_PLUGIN_VERSION")
 fi
 
 # Capture whoami JSON ONCE, extract identity fields downstream. The
@@ -117,7 +123,7 @@ if [ "$HOOK_SOURCE" = "compact" ] && [ -n "$AGENT_WORKTREE" ]; then
       # agent will also take the lean path and point at that older snapshot.
       # Same proxy compact.md itself relies on; documented, not fixed here.
       if [ "$SNAPSHOT_AGE" -ge 0 ] && [ "$SNAPSHOT_AGE" -le 300 ]; then
-        LIGHT_OUTPUT=$(thrum prime --light 2>/dev/null || true)
+        LIGHT_OUTPUT=$(thrum prime --light ${PRIME_VERSION_ARGS[@]+"${PRIME_VERSION_ARGS[@]}"} 2>/dev/null || true)
         if [ -z "$LIGHT_OUTPUT" ]; then
           # Light prime failed (daemon down, slow, etc.) — degrade to the
           # nudge, never to silence.
@@ -175,10 +181,10 @@ if [ "$PRIME_DONE" -ne 1 ]; then
   # reproduced). Retry ONCE, only when the shared SessionStart deadline (if any)
   # leaves room, then keep the LAST stderr line for the fallback text.
   PRIME_ERR=$(mktemp 2>/dev/null) || PRIME_ERR=/dev/null
-  PRIME_OUTPUT=$(thrum prime 2>"$PRIME_ERR" || true)
+  PRIME_OUTPUT=$(thrum prime ${PRIME_VERSION_ARGS[@]+"${PRIME_VERSION_ARGS[@]}"} 2>"$PRIME_ERR" || true)
   if [ -z "$PRIME_OUTPUT" ] && { [ -z "${THRUM_SESSIONSTART_DEADLINE:-}" ] || [ $(( $(date +%s) + 1 )) -lt "$THRUM_SESSIONSTART_DEADLINE" ]; }; then
     sleep 1
-    PRIME_OUTPUT=$(thrum prime 2>"$PRIME_ERR" || true)
+    PRIME_OUTPUT=$(thrum prime ${PRIME_VERSION_ARGS[@]+"${PRIME_VERSION_ARGS[@]}"} 2>"$PRIME_ERR" || true)
   fi
   PRIME_ERR_LINE=""
   if [ -z "$PRIME_OUTPUT" ]; then

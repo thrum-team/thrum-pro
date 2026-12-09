@@ -2,9 +2,18 @@
   "version": 1,
   "_supersedes": "the earlier watcher-settings allowlist spec (single-watcher restart-flow scope)",
   "command_patterns": [
-    "thrum"
+    "thrum",
+    ".agents/skills/thrum-*/resources/*.sh",
+    "bash .agents/skills/thrum-*/resources/*.sh",
+    "sh .agents/skills/thrum-*/resources/*.sh",
+    "python3 .agents/skills/thrum-*/resources/*.py",
+    ".claude/skills/thrum-*/resources/*.sh",
+    "bash .claude/skills/thrum-*/resources/*.sh",
+    "sh .claude/skills/thrum-*/resources/*.sh",
+    "python3 .claude/skills/thrum-*/resources/*.py"
   ],
   "read_paths": [
+    ".agents/skills",
     ".claude/skills",
     ".claude/commands",
     ".codex/skills",

@@ -26,10 +26,17 @@ const pkgVersion = JSON.parse(
   fs.readFileSync(path.resolve(import.meta.dirname, "..", "package.json"), "utf8"),
 ).version
 
+const sampleSkill = fs
+  .readdirSync(path.resolve(import.meta.dirname, "..", "assets", "skills"), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && d.name !== "thrum" && d.name !== "adversarial-critique")
+  .map((d) => d.name)
+  .sort()[0]
+assert.ok(sampleSkill, "assets/skills must ship at least one non-thrum skill")
+
 test("open-core: flat skills/<name>, marker in skills/thrum", withConfig(async (cfg) => {
   await installAssets(ctx, { skillsSubdir: "thrum" })
   assert.ok(fs.existsSync(path.join(cfg, "skills", "thrum", ".thrum-plugin-version")))
-  assert.ok(fs.existsSync(path.join(cfg, "skills", "configure-roles")))
+  assert.ok(fs.existsSync(path.join(cfg, "skills", sampleSkill)))
   assert.ok(!fs.existsSync(path.join(cfg, "skills", "thrum-pro")))
   assert.equal(fs.readFileSync(path.join(cfg, "skills", "thrum", ".thrum-plugin-flavor"), "utf8"), "open-core")
 }))
@@ -38,8 +45,8 @@ test("pro: skills nested under skills/thrum-pro, marker there", withConfig(async
   await installAssets(ctx, { skillsSubdir: "thrum-pro" })
   const v = fs.readFileSync(path.join(cfg, "skills", "thrum-pro", ".thrum-plugin-version"), "utf8")
   assert.equal(v, pkgVersion)
-  assert.ok(fs.existsSync(path.join(cfg, "skills", "thrum-pro", "configure-roles")))
-  assert.ok(!fs.existsSync(path.join(cfg, "skills", "configure-roles")))
+  assert.ok(fs.existsSync(path.join(cfg, "skills", "thrum-pro", sampleSkill)))
+  assert.ok(!fs.existsSync(path.join(cfg, "skills", sampleSkill)))
   assert.equal(fs.readFileSync(path.join(cfg, "skills", "thrum-pro", ".thrum-plugin-flavor"), "utf8"), "pro")
 }))
 
@@ -64,7 +71,7 @@ function seedLegacy(cfg: string, marker: { version?: string; flavor?: string }) 
   fs.mkdirSync(thrumDir, { recursive: true })
   if (marker.version !== undefined) fs.writeFileSync(path.join(thrumDir, ".thrum-plugin-version"), marker.version)
   if (marker.flavor !== undefined) fs.writeFileSync(path.join(thrumDir, ".thrum-plugin-flavor"), marker.flavor)
-  for (const n of ["configure-roles", "adversarial-critique", "user-own-skill"]) {
+  for (const n of [sampleSkill, "adversarial-critique", "user-own-skill"]) {
     fs.mkdirSync(path.join(skills, n), { recursive: true })
     fs.writeFileSync(path.join(skills, n, "SKILL.md"), "stale")
   }
@@ -74,18 +81,18 @@ function seedLegacy(cfg: string, marker: { version?: string; flavor?: string }) 
 test("pro: legacy flavor=pro removes matching flat dirs, keeps others", withConfig(async (cfg) => {
   const skills = seedLegacy(cfg, { version: "0.1.16", flavor: "pro" })
   await installAssets(ctx, { skillsSubdir: "thrum-pro" })
-  assert.ok(!fs.existsSync(path.join(skills, "configure-roles")))
+  assert.ok(!fs.existsSync(path.join(skills, sampleSkill)))
   assert.ok(!fs.existsSync(path.join(skills, "adversarial-critique")))
   assert.ok(fs.existsSync(path.join(skills, "user-own-skill", "SKILL.md")))
   assert.ok(!fs.existsSync(path.join(skills, "thrum", ".thrum-plugin-version")))
   assert.ok(!fs.existsSync(path.join(skills, "thrum", ".thrum-plugin-flavor")))
-  assert.ok(fs.existsSync(path.join(skills, "thrum-pro", "configure-roles")))
+  assert.ok(fs.existsSync(path.join(skills, "thrum-pro", sampleSkill)))
 }))
 
 test("pro: legacy 0.1.16 without flavor is removed", withConfig(async (cfg) => {
   const skills = seedLegacy(cfg, { version: "0.1.16" })
   await installAssets(ctx, { skillsSubdir: "thrum-pro" })
-  assert.ok(!fs.existsSync(path.join(skills, "configure-roles")))
+  assert.ok(!fs.existsSync(path.join(skills, sampleSkill)))
   assert.ok(fs.existsSync(path.join(skills, "user-own-skill")))
   assert.ok(!fs.existsSync(path.join(skills, "thrum", ".thrum-plugin-version")))
 }))
@@ -93,14 +100,14 @@ test("pro: legacy 0.1.16 without flavor is removed", withConfig(async (cfg) => {
 test("pro: legacy 0.3.105 without flavor removes nothing", withConfig(async (cfg) => {
   const skills = seedLegacy(cfg, { version: "0.3.105" })
   await installAssets(ctx, { skillsSubdir: "thrum-pro" })
-  assert.ok(fs.existsSync(path.join(skills, "configure-roles", "SKILL.md")))
+  assert.ok(fs.existsSync(path.join(skills, sampleSkill, "SKILL.md")))
   assert.ok(fs.existsSync(path.join(skills, "thrum", ".thrum-plugin-version")))
 }))
 
 test("pro: legacy flavor=open-core removes nothing", withConfig(async (cfg) => {
   const skills = seedLegacy(cfg, { version: "0.1.16", flavor: "open-core" })
   await installAssets(ctx, { skillsSubdir: "thrum-pro" })
-  assert.ok(fs.existsSync(path.join(skills, "configure-roles", "SKILL.md")))
+  assert.ok(fs.existsSync(path.join(skills, sampleSkill, "SKILL.md")))
   assert.ok(fs.existsSync(path.join(skills, "thrum", ".thrum-plugin-flavor")))
 }))
 

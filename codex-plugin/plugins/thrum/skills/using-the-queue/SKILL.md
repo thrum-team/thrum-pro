@@ -51,7 +51,8 @@ Three distinct fields, do not conflate them:
 
 - **`assigned_by`** - provenance: which agent assigned this to me. Auto-filled
   when a bundle/item is created with `--from-message` (from the message author).
-  Answers "who gave me this."
+  `queue list` shows it as `by: @name` (JSON `assigned_by`) and `thrum prime`
+  queue lines as `(by @name)`. Answers "who gave me this."
 - **`assigned_to`** - routing metadata I put on MY OWN bundle via
   `thrum queue assign`. It is informational only. **It does NOT write the named
   agent's queue and does NOT hand the work off.** Answers "who I intend this
@@ -68,7 +69,7 @@ Three distinct fields, do not conflate them:
 | `thrum queue add --title "..."`                                                  | Create a bundle in your queue; the title may be the single quoted argument instead (`thrum queue add "..."`), not both                                                                                                                                    |
 | `thrum queue add --from-message <msg_id>`                                        | Special case: lift ONE specific message you received (content->title, author->assigned_by, refs->refs). Use the exact msg-id you're acting on - never head-1 of the inbox                                                                                 |
 | `thrum queue add --title "..." --ref bead:<id>`                                  | Promote a backlog item into active work                                                                                                                                                                                                                   |
-| `thrum queue list [--status <s>] [--stage <s>] [--agent <id>] [--assigned <id>]` | List your queue (or another agent's); `--status`/`--stage` AND-combine when both given; `--assigned` filters to bundles assigned to that agent                                                                                                            |
+| `thrum queue list [--status <s>] [--stage <s>] [--agent <id>] [--assigned <id>]` | List your queue (or another agent's); `--status`/`--stage` AND-combine when both given; `--assigned` filters to bundles assigned to that agent; rows show `by: @name` when the bundle has an assigner                                                     |
 | `thrum queue show <bundle-id> [--agent <id>]`                                    | Full detail for one bundle                                                                                                                                                                                                                                |
 | `thrum queue start <bundle-id>`                                                  | -> in_progress (clears block_reason)                                                                                                                                                                                                                      |
 | `thrum queue block <bundle-id> [--reason "..."]`                                 | -> blocked (records the reason; `--reason` required)                                                                                                                                                                                                      |

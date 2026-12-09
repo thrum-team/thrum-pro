@@ -1,6 +1,6 @@
 ---
 name: memory-maintenance
-description: "Use when an agent needs to update, delete, supersede or audit an existing memory entry, or manage its edges, comments and hierarchy - after verification, when a finding goes stale, when a rule needs amendment, recovering a soft-deleted memory, or reading change history. Covers edit vs supersede, the unlink-supersede footgun and the hard-delete gate."
+description: ""
 allowed-tools: "Bash(thrum memory:*)"
 version: "0.11.0"
 license: "Apache-2.0"

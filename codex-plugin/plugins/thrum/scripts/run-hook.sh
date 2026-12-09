@@ -30,12 +30,15 @@ warn_compatibility() {
     "$abi" "$adapter" "$operation" "$1" >&2
 }
 
-run_legacy() {
-  # Resolve the bundle only on compatibility fallback, never on the hot path.
+resolve_plugin_root() {
   plugin_root=${recorded_plugin_root:-${PLUGIN_ROOT:-}}
   if [[ -z "$plugin_root" && -n "${BASH_SOURCE[0]:-}" ]]; then
     plugin_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
   fi
+}
+
+run_legacy() {
+  resolve_plugin_root
   legacy_path="${plugin_root}/scripts/${legacy_script}"
   if [[ -f "$legacy_path" && -r "$legacy_path" ]]; then
     warn_compatibility "$1; using bundled ${legacy_script}"
@@ -82,10 +85,31 @@ fi
 # Classify launch failures before invocation so native handler statuses never
 # become missing-binary fallbacks, independently of Bash's diagnostic locale.
 thrum_path=$(command -v thrum || true)
+if [[ "${adapter}:${operation}" == codex:inject-prime-context ]]; then
+  # An older gateway can run its own embedded session handler via this ABI.
+  # Probe here and pass the installed bundle's version to either handler.
+  unset THRUM_CODEX_PLUGIN_VERSION
+  if [[ -f "$thrum_path" && -x "$thrum_path" ]] && perl -MPOSIX=setpgid -e '
+    $p = fork // exit 1;
+    $p or do { defined setpgid(0, 0) or exit 1; exec @ARGV or exit 1 };
+    $SIG{ALRM} = sub { kill "KILL", -$p, $p };
+    alarm 3;
+    waitpid($p, 0) == $p or exit 1;
+    exit($? != 0);
+  ' "$thrum_path" skills sync --help </dev/null >/dev/null 2>&1; then
+    resolve_plugin_root
+    if [[ -n "$plugin_root" ]]; then
+      THRUM_CODEX_PLUGIN_VERSION=$(jq -r '.version | strings' "$plugin_root/.codex-plugin/plugin.json" 2>/dev/null || true)
+      export THRUM_CODEX_PLUGIN_VERSION
+    fi
+  elif [[ -f "$thrum_path" && -x "$thrum_path" ]]; then
+    printf '%s\n' 'Thrum SessionStart: update Thrum and restart the daemon.'
+  fi
+fi
 if [[ -z "$thrum_path" ]]; then
   run_legacy 'installed Thrum gateway executable is missing from PATH'
 fi
-if [[ ! -x "$thrum_path" ]]; then
+if [[ ! -f "$thrum_path" || ! -x "$thrum_path" ]]; then
   run_legacy 'installed Thrum gateway executable is not executable'
 fi
 

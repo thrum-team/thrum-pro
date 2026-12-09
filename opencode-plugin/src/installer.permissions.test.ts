@@ -10,8 +10,6 @@ import fs from "fs"
 import os from "os"
 import path from "path"
 import {
-  bashExactPatternFor,
-  bashPatternFor,
   readPatternFor,
   mergePermissions,
   loadAllowlist,
@@ -36,7 +34,7 @@ function mkTmpDir(): string {
 
 // ─── (a) Fresh config ──────────────────────────────────────────────────────
 
-test("fresh config: permission.bash/read populated for every canonical entry", () => {
+test("fresh config: only the literal shell family and all canonical read paths are granted", () => {
   const allowlist = loadAllowlist(ALLOWLIST_ASSET_PATH)
   const merged = mergePermissions({}, allowlist)
 
@@ -44,10 +42,8 @@ test("fresh config: permission.bash/read populated for every canonical entry", (
   const bash = merged.permission!.bash as Record<string, string>
   const read = merged.permission!.read as Record<string, string>
 
-  for (const cmd of allowlist.command_patterns) {
-    assert.equal(bash[bashExactPatternFor(cmd)], "allow", `missing bare-command allow for ${cmd}`)
-    assert.equal(bash[bashPatternFor(cmd)], "allow", `missing with-args allow for ${cmd}`)
-  }
+  assert.deepEqual(bash, { thrum: "allow", "thrum *": "allow" })
+  assert.equal(read[".agents/skills/**"], "allow")
   for (const p of allowlist.read_paths) {
     assert.equal(read[readPatternFor(p)], "allow", `missing allow for ${p}`)
   }
@@ -88,29 +84,15 @@ test("preserves unrelated config keys, including a hand-set permission.edit", ()
 
 // ─── (d) Positive controls ──────────────────────────────────────────────────
 //
-// NOTE (the allowlist effort consolidated round, Part B): the canonical
-// command_patterns model changed upstream (owner ruling) from an
-// enumerated per-subcommand list to a single family entry — "thrum" now
-// represents the whole command family (any subcommand), with the
-// alt-exec/metachar guard as the primary scoping boundary rather than an
-// enumerated allowlist. This test previously asserted each representative
-// subcommand rendered as its OWN literal bash key (true under the old
-// per-subcommand model); under the family model, a subcommand invocation is
-// covered by the SINGLE family pattern's with-args glob, not by a key of its
-// own. Updated to assert both: (1) the sole canonical entry itself renders
-// bare+with-args allow entries, and (2) representative subcommand
-// invocations are covered by that same family glob (via wouldMatchBashPattern,
-// defined below in this file — function declarations are hoisted, so this
-// forward reference is safe).
+// The "thrum" entry represents the whole command family. Its with-args glob
+// covers each subcommand invocation.
 test("positive controls: the canonical family entry renders allow entries, bare and with-args, covering representative subcommands", () => {
   const allowlist = loadAllowlist(ALLOWLIST_ASSET_PATH)
   const merged = mergePermissions({}, allowlist)
   const bash = merged.permission!.bash as Record<string, string>
 
-  for (const cmd of allowlist.command_patterns) {
-    assert.equal(bash[bashExactPatternFor(cmd)], "allow", `expected bare-command allow for ${JSON.stringify(cmd)}`)
-    assert.equal(bash[bashPatternFor(cmd)], "allow", `expected allow for ${JSON.stringify(bashPatternFor(cmd))}`)
-  }
+  assert.equal(bash.thrum, "allow")
+  assert.equal(bash["thrum *"], "allow")
 
   const allowPatterns = Object.entries(bash)
     .filter(([, verdict]) => verdict === "allow")
@@ -400,10 +382,7 @@ test("regression: genuinely absent config still installs a fresh config with no 
 
     const written = JSON.parse(fs.readFileSync(configPath, "utf8"))
     const bash = written.permission.bash as Record<string, string>
-    const allowlist = loadAllowlist(ALLOWLIST_ASSET_PATH)
-    for (const cmd of allowlist.command_patterns) {
-      assert.equal(bash[bashExactPatternFor(cmd)], "allow", `missing bare-command allow for ${cmd}`)
-    }
+    assert.deepEqual(bash, { thrum: "allow", "thrum *": "allow" })
   } finally {
     fs.rmSync(dir, { recursive: true })
   }
@@ -422,9 +401,7 @@ test("mergePermissions: a pre-existing bare-scalar permission.bash is preserved 
 
   // Thrum overlay entries are ADDITIONAL allow exceptions on top of the
   // preserved default, not a replacement of it.
-  for (const cmd of allowlist.command_patterns) {
-    assert.equal(bash[cmd], "allow", `expected thrum overlay allow for ${cmd}`)
-  }
+  assert.deepEqual(bash, { "*": "deny", thrum: "allow", "thrum *": "allow" })
 
   // Order matters for OpenCode's last-match-wins evaluation: "*" must come
   // before the thrum-specific keys so the overlay can win for those exact

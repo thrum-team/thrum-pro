@@ -1,0 +1,4 @@
+interface:
+  display_name: "Troubleshooting Thrum"
+  short_description: "Use for daemon down, connection refused, dial unix, database locked, or agent looks dead (diagnosing-fleet-and-daemon). Use for unknown recipient, no second hop, or cross-box routing (routing-messages-across-daemons). Use for Usage not enabled, not_installed, or version_mismatch (setting-up-account-usage). Use for docs wrong or stale llms.txt (fixing-documentation-errors)."
+  default_prompt: "Use for daemon down, connection refused, dial unix, database locked, or agent looks dead (diagnosing-fleet-and-daemon). Use for unknown recipient, no second hop, or cross-box routing (routing-messages-across-daemons). Use for Usage not enabled, not_installed, or version_mismatch (setting-up-account-usage). Use for docs wrong or stale llms.txt (fixing-documentation-errors)."

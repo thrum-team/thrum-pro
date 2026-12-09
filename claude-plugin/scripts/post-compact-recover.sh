@@ -39,6 +39,11 @@ resolve_thrum_dir() {
   printf '%s' "$target"
 }
 # END resolve-thrum-dir
+# Climb to the nearest ancestor with a .thrum dir, skipping $HOME (machine store); none: do nothing.
+_r=$(cd -- "$THRUM_HOME" 2>/dev/null && pwd -P) || exit 0
+_h=$(cd -- "$HOME" 2>/dev/null && pwd -P)
+while [ ! -d "$_r/.thrum" ] || [ "$_r" = "$_h" ]; do [ "$_r" = / ] && exit 0; _r=$(dirname "$_r"); done
+THRUM_HOME=$_r
 THRUM_DIR_RESOLVED=$(resolve_thrum_dir "$THRUM_HOME")
 THRUM_CONFIG="${THRUM_DIR_RESOLVED}/config.json"
 

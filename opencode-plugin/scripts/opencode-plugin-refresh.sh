@@ -14,6 +14,8 @@
 # Env:   XDG_CACHE_HOME           (default $HOME/.cache)
 #        OPENCODE_CMD             (default opencode)
 #        NPM_CMD                  (default npm)
+#        THRUM_CMD                (default thrum; *-rc.* selects the rc dist-tag)
+#        OPENCODE_DIST_TAG        (optional override: latest or rc)
 #        OPENCODE_REFRESH_TIMEOUT (seconds, default 120; used only if timeout(1) exists)
 # Exit:  0 refreshed and verified; 1 on an unfetchable tarball (cache untouched),
 #        install failure, npm failure, a missing cached package.json, or a version
@@ -23,29 +25,51 @@ set -u
 
 oc="${OPENCODE_CMD:-opencode}"
 npm_cmd="${NPM_CMD:-npm}"
+thrum_cmd="${THRUM_CMD:-thrum}"
 secs="${OPENCODE_REFRESH_TIMEOUT:-120}"
-d="${XDG_CACHE_HOME:-$HOME/.cache}/opencode/packages/opencode-thrum-pro@latest"
 
-# Resolve npm latest and prove its tarball is served BEFORE touching the cache:
+tag="${OPENCODE_DIST_TAG:-}"
+if [ -z "$tag" ]; then
+  tv="$("$thrum_cmd" --version 2>/dev/null || true)"
+  case "$tv" in
+    *-rc.*) tag="rc" ;;
+    *)      tag="latest" ;;
+  esac
+fi
+if [ "$tag" = "latest" ]; then
+  spec="opencode-thrum-pro"
+else
+  spec="opencode-thrum-pro@$tag"
+fi
+d="${XDG_CACHE_HOME:-$HOME/.cache}/opencode/packages/opencode-thrum-pro@$tag"
+
+# Resolve npm dist-tag and prove its tarball is served BEFORE touching the cache:
 # right after a publish, `npm view` reports the new version minutes before the
-# tarball stops 404ing, and an install then would leave no package at all.
-want="$("$npm_cmd" view opencode-thrum-pro version 2>/dev/null)"
+# tarball stops 404ing, and an internal npm registry may not mirror the package.
+reg="$("$npm_cmd" config get registry 2>/dev/null | tr -d '[:space:]')"
+[ -n "$reg" ] || reg="(unknown)"
+
+want="$("$npm_cmd" view "$spec" version 2>/dev/null)"
 nrc=$?
 want="$(printf '%s' "$want" | tr -d '[:space:]')"
 if [ "$nrc" -ne 0 ] || [ -z "$want" ]; then
-  echo "opencode-plugin-refresh: npm view opencode-thrum-pro version failed (rc=$nrc)" >&2
+  echo "opencode-plugin-refresh: $spec not found in npm registry $reg (rc=$nrc); cache left as is." >&2
+  echo "opencode-plugin-refresh: if you use an internal npm registry, mirror opencode-thrum-pro or install from the public registry:" >&2
+  echo "  npm_config_registry=https://registry.npmjs.org opencode plugin $spec --global -f" >&2
   exit 1
 fi
 if ! "$npm_cmd" pack "opencode-thrum-pro@$want" --dry-run >/dev/null 2>&1; then
-  echo "opencode-plugin-refresh: tarball for opencode-thrum-pro@$want not fetchable yet; cache left as is, retry in a few minutes" >&2
+  echo "opencode-plugin-refresh: tarball for opencode-thrum-pro@$want (tag $tag) not fetchable from npm registry $reg; cache left as is." >&2
+  echo "opencode-plugin-refresh: retry in a few minutes after a fresh publish, or if you use an internal npm registry, mirror opencode-thrum-pro or install from the public registry:" >&2
+  echo "  npm_config_registry=https://registry.npmjs.org opencode plugin $spec --global -f" >&2
   exit 1
 fi
 
 tmo=""
 if command -v timeout >/dev/null 2>&1; then
-  tmo="timeout $secs"
+  tmo="timeout -k 10 $secs"
 elif command -v gtimeout >/dev/null 2>&1; then
-  tmo="gtimeout $secs"
+  tmo="gtimeout -k 10 $secs"
 fi
 
 # Move the current dir aside and put it back if the refresh fails, so a failed
@@ -66,17 +90,17 @@ fail() {
 }
 
 # shellcheck disable=SC2086
-$tmo "$oc" plugin opencode-thrum-pro --global -f
+$tmo "$oc" plugin "$spec" --global -f
 rc=$?
 [ "$rc" -eq 0 ] || fail "opencode plugin install failed (rc=$rc)"
 
 pj="$d/node_modules/opencode-thrum-pro/package.json"
 [ -f "$pj" ] || fail "missing $pj after install"
 have="$(awk -F'"' '$2 == "version" {print $4; exit}' "$pj")"
-[ "$have" = "$want" ] || fail "cached version '$have' != npm latest '$want'"
+[ "$have" = "$want" ] || fail "cached version '$have' != npm $tag '$want'"
 
 if [ -n "$old" ]; then
   rm -r "${old:?}" || echo "opencode-plugin-refresh: could not remove previous copy $old" >&2
 fi
-echo "opencode-plugin-refresh: opencode-thrum-pro $have cached (matches npm latest); restart OpenCode to load it"
+echo "opencode-plugin-refresh: opencode-thrum-pro $have cached (matches npm $tag); restart OpenCode to load it"
 exit 0

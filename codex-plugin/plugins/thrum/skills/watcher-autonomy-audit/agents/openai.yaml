@@ -1,0 +1,4 @@
+interface:
+  display_name: "Watcher Autonomy Audit"
+  short_description: "Pro-gated domain watcher skill pack for auditing autonomy-tagged permission outcomes and supervisor nudge threads for anomalies under the watcher-archetype wake-run-exit contract."
+  default_prompt: "Pro-gated domain watcher skill pack for auditing autonomy-tagged permission outcomes and supervisor nudge threads for anomalies under the watcher-archetype wake-run-exit contract."

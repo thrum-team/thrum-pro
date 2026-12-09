@@ -1,6 +1,6 @@
 ---
 name: stamp-protocol
-description: "Use when stamping a plan, prompt, or snapshot - Authored-against format, derivation commands, never-type rule."
+description: ""
 ---
 
 
@@ -52,7 +52,11 @@ git rev-parse HEAD
 # silently returns empty. Root repos have no redirect file, so CONFIG falls
 # through to the direct path.
 CONFIG=".thrum/config.json"
-[ -f .thrum/redirect ] && CONFIG="$(cat .thrum/redirect)/config.json"
+if [ -f .thrum/redirect ]; then
+  IFS= read -r REDIRECT < .thrum/redirect || [ -n "$REDIRECT" ] || exit 1
+  [ -n "$REDIRECT" ] || exit 1
+  CONFIG="$REDIRECT/config.json"
+fi
 jq -r '.orchestration.merge_target' "$CONFIG"
 ```
 
@@ -80,12 +84,17 @@ regardless of how the SHA was obtained, not an optional sanity check.
 
 ## Format conventions
 
-The stamp follows the same literal-match convention as the `THRUM-REVIEW` marker
-(canonical form documented in `coordinator-running-brainstorm-cycles` skill
-§ "Footer → commit → stamp"): fixed field order, case-sensitive, ASCII-only —
-parseable with `grep -F` semantics without regex. The reader-side regex in
-`verify-against-plan` anchors on this fixed format; do not reorder or recase any
-field.
+Use one ASCII comment line with case-sensitive tokens and fixed key order. The skill-stage stamp omits the date field.
+
+```text
+<!-- THRUM-REVIEW: stage=<brainstorm|plan|prompt|skill> verdict=<Ready:Yes|OVERRIDE> cycle=<N> date=<YYYY-MM-DD> [verify=<Ready:Yes|OVERRIDE|PREDATES>] [by=<agent> reason="..."] -->
+<!-- THRUM-REVIEW: stage=brainstorm verdict=Ready:Yes cycle=<N> date=<YYYY-MM-DD> -->
+```
+
+Require `verify=` for plan stamps. Use `Ready:Yes` for a clean source verification, `OVERRIDE` for a coordinator
+waiver for this cycle, or `PREDATES` when the plan stamp predates the verification field. A plan stamp with no
+`verify=` fails the setup gate. An override records `by=` and `reason=`. Match the verdict as a complete token
+ending at whitespace, `-->`, or end of line. Add the stage-specific binding fields described below.
 
 ## Review-object binding (THRUM-REVIEW stamp — plan/prompt binding)
 
@@ -106,11 +115,14 @@ exact git blob it reviewed and the exact source it was reviewed against:
 
 ### Derivation (strip-then-hash, run at stamping time)
 
-```sh
-# self-object blob: strip EVERY THRUM-REVIEW line, hash the remainder, filters OFF
-obj=$(grep -v '^<!-- THRUM-REVIEW:' "$FILE" | git hash-object --no-filters --stdin)
-# source-lock blob: the source file is not mutated by the stamp -> plain hash
-lock=$(git hash-object --no-filters "$SOURCE_FILE")
+Use the two commands' output in order. Stop if either command fails.
+
+```bash
+# Print the self-binding key. Accept grep status 1 for empty or stamp-only files.
+(set -o pipefail; { grep -v '^<!-- THRUM-REVIEW:' "$FILE" || [ "$?" -eq 1 ]; } |
+  git hash-object --no-filters --stdin) || exit 1
+# Print the source-lock key from the unmodified source file.
+git hash-object --no-filters "$SOURCE_FILE"
 ```
 
 - Strip set = every line matching `^<!-- THRUM-REVIEW:` (all cycles) — NOT

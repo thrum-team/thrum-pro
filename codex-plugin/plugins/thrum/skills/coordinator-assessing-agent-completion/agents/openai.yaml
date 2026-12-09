@@ -1,4 +1,0 @@
-interface:
-  display_name: "Coordinator Assessing Agent Completion"
-  short_description: "Use when deciding which live agents are finished and can be stood down - 'who can I shut down', 'which agents are done', 'reap dead worktrees', 'reduce the worktree count'. Builds a candidate list checked by direct liveness, never a kill list."
-  default_prompt: "Use when deciding which live agents are finished and can be stood down - 'who can I shut down', 'which agents are done', 'reap dead worktrees', 'reduce the worktree count'. Builds a candidate list checked by direct liveness, never a kill list."

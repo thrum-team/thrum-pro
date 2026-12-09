@@ -1,7 +1,6 @@
 ---
 name: project-rules-protocol
-description:
-  "Use when loading project-specific rules - shared rule skill for role skills."
+description: "Project Rules Protocol"
 # source: claude-plugin/skills/project-rules-protocol/SKILL.md
 ---
 

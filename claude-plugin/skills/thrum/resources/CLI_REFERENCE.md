@@ -252,7 +252,7 @@ Flags:
 --role string            Agent role (or THRUM_ROLE env var)
 --module string          Agent module (or THRUM_MODULE env var)
 --name string            Human-readable agent name (defaults to role_hash)
---display string         Display name for the agent
+--display string         Display name for the agent (no automatic display)
 --intent string          Initial work intent description
 --runtime string         Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell
 --preamble-file string   Custom preamble file to compose with default preamble
@@ -277,7 +277,7 @@ Flags:
 --role string      Agent role (or THRUM_ROLE env var)
 --module string    Agent module (or THRUM_MODULE env var)
 --name string      Human-readable agent name (defaults to role_hash)
---display string   Display name for the agent
+--display string   Display name for the agent (no automatic display)
 --force            Force registration (override existing)
 --re-register      Re-register same agent
 ```
@@ -742,7 +742,7 @@ code is non-zero if the template name is not found.
 
 `roles save-config` reads a `RoleConfig` JSON object from stdin and atomically
 writes `role_config` to `.thrum/config.json`, preserving all other top-level
-keys. Used internally by `/thrum:configure-roles`.
+keys. Used internally by `thrum-configure-roles`.
 
 ---
 

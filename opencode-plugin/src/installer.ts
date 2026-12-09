@@ -434,6 +434,8 @@ export function mergePermissions(
 
   const bash = preserveBareScalarAsDefault(existingPermission.bash)
   for (const commandPattern of allowlist.command_patterns) {
+    // OpenCode's shell wildcard can cross slashes within a script token.
+    if (/[*?\[\\]/.test(commandPattern)) continue
     bash[bashExactPatternFor(commandPattern)] = "allow"
     bash[bashPatternFor(commandPattern)] = "allow"
   }

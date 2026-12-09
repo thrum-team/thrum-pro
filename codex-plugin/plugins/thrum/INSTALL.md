@@ -230,11 +230,8 @@ the first tool call. Accept it once, before starting Codex:
 
 - in a terminal, run a normal command such as `thrum whoami`, read the prompt
   and type `yes`; or
-- without a terminal, run a normal command with the variable set to the bundled
-  EULA version, for example `THRUM_ACCEPT_EULA=0.9.14 thrum whoami` (the version
-  is currently `0.9.14`; the prompt and the refusal message name the version
-  they want). Starting Codex with `THRUM_ACCEPT_EULA` set to that version also
-  records it, because the first hook runs `thrum` with it.
+- without a terminal, read the EULA and the Terms of Service and run `THRUM_ACCEPT_EULA=1 thrum whoami` to accept both.
+  Starting Codex with that variable also records acceptance when the first hook runs.
 
 The acceptance is recorded under `~/.thrum/license/` and later sessions need no
 variable. `thrum version`, `thrum help` and the shell-completion commands are

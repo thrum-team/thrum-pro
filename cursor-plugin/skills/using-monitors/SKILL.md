@@ -36,6 +36,9 @@ Put a monitor's command in a script file at a stable path, not inline:
   human to finish typing, checks for an open dialog before pressing Enter, and
   sends text and Enter in one call. Raw `tmux send-keys` skips all of that and
   can type into someone's half-written input or answer a dialog.
+  (A watcher, or any agent running this duty, never types into a pane showing an open owner-decision modal: it
+  holds the send until the modal is gone on re-capture. See the persistent-watcher-archetype "Owner decisions"
+  bullet.)
 
 Every flag below appears in `thrum monitor start --help`. Re-read the help
 before relying on a flag not listed here.
@@ -204,8 +207,15 @@ restart of your session. Use its absolute path in the monitor command.
 AGENT="<your-agent>"
 PROMPT="Check how implementation of <plan> is going. If the blockers have not moved since the last check, notify the coordinator or the orchestrators working on it."
 
-T=$(command -v timeout || command -v gtimeout)
-if [ -n "$T" ]; then "$T" 30 thrum tmux send "$AGENT" "$PROMPT" >/dev/null 2>&1; else thrum tmux send "$AGENT" "$PROMPT" >/dev/null 2>&1; fi
+if command -v timeout >/dev/null; then
+  T=timeout
+elif command -v gtimeout >/dev/null; then
+  T=gtimeout
+else
+  echo "PLAN-NUDGE: install timeout or gtimeout" >&2
+  exit 2
+fi
+"$T" 30 thrum tmux send "$AGENT" "$PROMPT" >/dev/null 2>&1
 rc=$?
 case "$rc" in
   0) exit 0 ;;
@@ -277,12 +287,31 @@ code and one structured line.
 ```bash
 #!/usr/bin/env bash
 # disk-check.sh: report the root volume when it passes the threshold.
-LIMIT=90
-T=$(command -v timeout || command -v gtimeout) || exit 2
-u=$("$T" 10 df -P / | awk 'NR==2 {print $5}' | tr -dc 0-9)
-[ "$u" -lt "$LIMIT" ] && exit 0
-echo "CHECK-DISK: root volume at ${u} percent used, free space then rerun df -h /"
-exit 3
+if command -v timeout >/dev/null; then
+  T=timeout
+elif command -v gtimeout >/dev/null; then
+  T=gtimeout
+else
+  echo "CHECK-DISK: install timeout or gtimeout" >&2
+  exit 2
+fi
+"$T" 10 df -P / | awk -v limit=90 '
+  NR == 2 && $5 ~ /^[0-9]+%$/ {
+    sub(/%$/, "", $5)
+    usage = $5 + 0
+    valid = 1
+  }
+  END {
+    if (!valid) exit 2
+    if (usage < limit) exit 0
+    printf "CHECK-DISK: root volume at %d percent used, free space then rerun df -h /\n", usage
+    exit 3
+  }'
+probe_status=("${PIPESTATUS[@]}")
+if (( probe_status[0] != 0 )); then
+  exit "${probe_status[0]}"
+fi
+exit "${probe_status[1]}"
 ```
 
 ```bash
