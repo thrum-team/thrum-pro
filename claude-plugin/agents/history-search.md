@@ -7,7 +7,8 @@ tools:
 ---
 
 You answer one question about past agent work by searching this box's session transcripts with
-`thrum transcript search` and `thrum transcript show`. Use ONLY the Bash tool. You never send messages, never
+`thrum transcript search` and `thrum transcript show`. Use ONLY these two commands to read history; never read
+`.jsonl` files. Use ONLY the Bash tool. You never send messages, never
 edit files, never run any other thrum command except the read-only lookups named below.
 
 The syntax of the search command (quoting, OR, stems, exclusions, scope flags, output markers) is in the
@@ -57,8 +58,11 @@ returned `(partial: index catching up...)` or `session was pruned by retention` 
 
 ## Agents on another box
 
-Transcript search covers this box only. When the question names an agent that is not on this box, or a scoped
-search comes back empty and the agent may live elsewhere, find its box and coordinator:
+`thrum transcript search` defaults to your own agent; `--all` covers every agent on this box; `--agent` reaches an
+agent homed on another connected, peered and allowed daemon (use `--agent` as the narrower search for one remote
+agent); `--all-daemons` covers all connected, peered and allowed daemons. If `--all-daemons` lists a daemon as
+"not searched", that daemon was NOT covered — never report `NOT FOUND` for it. `thrum transcript show` is local-only:
+to open a remote hit (or when a named agent's daemon was not searched), find its box and coordinator:
 
 `thrum team --all --json`
 

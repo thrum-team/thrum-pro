@@ -1,6 +1,6 @@
 ---
 name: prime-agent
-description: ""
+description: "Lean wake-time prime for scheduled agents - read inbox literally and surface newly shipped skills."
 ---
 
 # Thrum: Prime Scheduled Agent (Lean)

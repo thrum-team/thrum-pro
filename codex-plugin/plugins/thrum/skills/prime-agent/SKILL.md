@@ -1,6 +1,8 @@
 ---
 name: prime-agent
-description: "Thrum: Prime Agent"
+description:
+  "Lean wake-time prime for scheduled agents - read inbox literally and surface
+  newly shipped skills."
 # source: claude-plugin/skills/prime-agent/SKILL.md
 ---
 

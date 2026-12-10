@@ -1,6 +1,6 @@
 ---
 name: diagnosing-fleet-and-daemon
-description: ""
+description: "Lookup table for diagnosing fleet, daemon, database-lock, and agent-liveness issues in one command."
 ---
 
 # Diagnosing the Fleet and the Daemon

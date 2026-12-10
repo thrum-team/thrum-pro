@@ -1,6 +1,8 @@
 ---
 name: adversarial-critique
-description: "Adversarial Critique"
+description:
+  "Stress-test a blocking mid-implementation design fork with sub-agent critique
+  to produce a defended pick."
 # source: claude-plugin/skills/adversarial-critique/SKILL.md
 ---
 

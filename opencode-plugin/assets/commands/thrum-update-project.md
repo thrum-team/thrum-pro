@@ -76,12 +76,12 @@ echo "=== READY ISSUES ===" && (bd ready -n 5 2>/dev/null || echo "(none)")
 
 Live facts move to `thrum state`, work to `thrum queue`, and session history to `thrum memory`.
 
-1. **Live facts.** For each changed fact in Current State Summary, read its kind, then set it. Kinds: `deploy_state`,
-   `topology`, `worktree`, `agent_pool`, `ruling`.
+1. **Live facts.** For each changed fleet fact you maintain, read its kind and record the by-effect measurement.
+   Each entitled daemon maintains its own `deploy_state:<daemon-id>` row automatically.
 
    ```bash
    thrum state list --kind <kind>
-   thrum state set --kind <kind> --scope <scope> --value '<json>'
+   thrum state set --kind <kind> --scope <scope> --value '<json>' --method by_effect
    ```
 
 2. **Work.** Reconcile your queue. Add each in-flight, blocked or pending item, then set its status. Drop only done
@@ -136,10 +136,8 @@ rows into the section edits in Step 4. Fan-out keeps this fast without
 sacrificing thoroughness — a single-threaded pass over independent
 sections is the slow path, not the safe one.
 
-**Deploy state, fleet topology, worktree layout, agent pool, and standing rulings are NOT maintained here anymore** —
-they live in `thrum state` (`--kind deploy_state|topology|worktree|agent_pool|ruling`), a cheap `thrum state set` upsert
-done at the moment a fact changes, not part of this end-of-session ritual. Staleness for those kinds is read-time
-(`as_of` + per-kind threshold), not something this command curates.
+Read deploy state, fleet topology, worktree layout, agent pool, and standing rulings from `thrum state`
+(`--kind deploy_state|topology|worktree|agent_pool|ruling`). Check each row's `as_of` against its kind's threshold.
 
 ### Step 4: Edit the File In-Place, Yourself
 

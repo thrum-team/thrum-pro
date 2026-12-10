@@ -1,4 +1,4 @@
 interface:
   display_name: "Thrum: Prime Agent"
-  short_description: "Thrum: Prime Agent"
-  default_prompt: "Thrum: Prime Agent"
+  short_description: "Lean wake-time prime for scheduled agents - read inbox literally and surface newly shipped skills."
+  default_prompt: "Lean wake-time prime for scheduled agents - read inbox literally and surface newly shipped skills."

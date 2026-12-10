@@ -1,6 +1,8 @@
 ---
 name: routing-messages-across-daemons
-description: "Routing Messages Across Daemons"
+description:
+  "Route thrum messages and tmux commands across daemons, boxes, and orgs using
+  qualified agent addresses."
 # source: claude-plugin/skills/routing-messages-across-daemons/SKILL.md
 ---
 

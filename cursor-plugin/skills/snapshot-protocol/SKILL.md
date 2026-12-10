@@ -1,6 +1,6 @@
 ---
 name: snapshot-protocol
-description: ""
+description: "Compose a comprehensive restart, compact, or sleep snapshot using the authoritative worktree and write rules."
 ---
 
 # Snapshot Composition Protocol

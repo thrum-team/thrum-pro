@@ -1,4 +1,4 @@
 interface:
   display_name: "Adversarial Critique"
-  short_description: "Adversarial Critique"
-  default_prompt: "Adversarial Critique"
+  short_description: "Stress-test a blocking mid-implementation design fork with sub-agent critique to produce a defended pick."
+  default_prompt: "Stress-test a blocking mid-implementation design fork with sub-agent critique to produce a defended pick."

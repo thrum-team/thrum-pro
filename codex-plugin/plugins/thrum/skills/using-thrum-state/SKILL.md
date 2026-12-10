@@ -19,9 +19,8 @@ description:
 `thrum state` is a two-tier current-value store. **Agent-local** state
 (`thrum state set/get/list/show/delete` with an undeclared or `personal_state`
 kind) is your own standing status — reconcile it like your queue, at session
-start and every breakpoint. **Fleet state** (deploy_state, topology, worktree,
-agent_pool, ruling) is different in kind: it describes a fact about a DIFFERENT
-machine that changes elsewhere, with no owner present when it goes stale.
+start and every breakpoint. **Fleet state** (`deploy_state`, `topology`,
+`worktree`, `agent_pool`, `ruling`) shares measurements across machines.
 
 **The governing invariant: a fleet row is a timestamped measurement, not a
 current truth.** Every row carries `as_of`/`method`/`established_by` — read them
@@ -52,11 +51,11 @@ stale, is exactly this failure.
 - **Agent-local** (all roles): check at session start (`thrum state list`),
   update as you go. Prime injects only a capped digest of agent-local state;
   `thrum state list` shows all.
-- **Fleet** (coordinators write; everyone reads): before citing a fleet fact in
-  a decision, check `as_of`/`method`. Past the kind's threshold
-  (`thrum state describe <kind>`)? Re-verify by effect before acting, or say
-  explicitly that you're acting on a stale value and why that's acceptable this
-  once.
+- **Fleet** (daemons publish their own deploy state; authorized agents write
+  other rows): before citing a fleet fact in a decision, check `as_of`/`method`.
+  Past the kind's threshold (`thrum state describe <kind>`)? Re-verify by effect
+  before acting, or say explicitly that you're acting on a stale value and why
+  that's acceptable this once.
 
 **Unmeasured ≠ measured-negative.** An absent row does not mean "at tip" or
 "clean" — it means nobody has measured it. Do not read absence as a negative
@@ -125,12 +124,11 @@ overwritten).
 
 ### Common Flows
 
-**Deploy runbook, after verifying a box's serving SHA:**
-
-```bash
-thrum state set --kind deploy_state --scope box-a \
-  --value '{"serving_sha":"<sha>","schema":77}' --method by_effect
-```
+**Deploy state:** Each entitled daemon maintains its own
+`deploy_state:<daemon-id>` row automatically. Read it with
+`thrum state show deploy_state:<daemon-id>` and verify the deployment by effect.
+Leave the daemon's row to its publisher. Record any other deploy fact only from
+a by-effect measurement.
 
 **Session-start reconcile (agent-local):**
 
@@ -139,9 +137,9 @@ thrum state list
 # update anything stale; nothing auto-loads, so do this every session
 ```
 
-**Responding to a freshness-sweep ping:** re-verify the named row by effect,
-then `thrum state set` with the fresh value and `--method by_effect`. Never
-"correct" a row you have not personally re-measured.
+**Responding to a freshness-sweep ping:** Report a stale daemon-published deploy
+row to its coordinator. For a row you maintain, re-verify by effect, then write
+the measured value with `--method by_effect`.
 
 ### Consolidating your agent-harness memories into state (durable overflow)
 
@@ -149,8 +147,10 @@ Your **agent-harness memories** — the memory index your runtime auto-loads at
 session start (each runtime has its own: a `MEMORY.md`-style index on some, an
 equivalent auto-injected file on Codex/Cursor/Copilot/others) — has a **load
 size cap**. Past that cap the runtime **silently drops the tail entries** at
-wake: they are invisible exactly when you most need them. Thrum state is an
-uncapped, queryable durable store, so it is the right overflow home.
+wake: they are invisible exactly when you most need them. **`thrum memory` is
+the single home for durable rule text** (rules, rulings, and lessons);
+`thrum state` holds current facts and resume context only, and may hold a
+pointer (memory ID) where needed.
 
 **Technique (scope-preserving — the only safe way to shrink the index):**
 
@@ -160,24 +160,23 @@ uncapped, queryable durable store, so it is the right overflow home.
    instrument traps, habits that must interrupt a confident wrong answer) STAY
    in the auto-loaded index. SLOWER-if-absent (things you would just look up
    once you know the topic exists) are demotable.
-2. **Demote by MOVING, never by shortening.** Relocate each demotable entry
-   **verbatim** into a thrum state entry (e.g.
-   `thrum state set --kind reference --scope <agent>_discipline_index`) and/or
-   your runtime's secondary lookup file. Leave a short **bidirectional
-   pointer**: the auto-loaded index keeps a one-line pointer to the state entry;
-   the state entry names the topic file the full detail lives in. **Never merge
-   two entries, summarise to save bytes, or delete** — summarising discards the
-   SCOPE that makes an entry true, which is the whole failure this guards
-   against. The per-topic detail files are never touched.
+2. **Demote by MOVING, never by shortening.** Relocate each demotable rule or
+   lesson **verbatim** into `thrum memory` (see `memory-to-thrum-pointer`),
+   never into a `reference` state row. Leave a short **bidirectional pointer**:
+   the auto-loaded index keeps a one-line trigger plus the `thrum-mem-*` ID, and
+   `thrum state` may hold a memory ID pointer only where resume context needs
+   it. **Never merge two entries, summarise to save bytes, or delete** —
+   summarising discards the SCOPE that makes an entry true, which is the whole
+   failure this guards against. The per-topic detail files are never touched.
 3. **Reduction comes only from relocation.** Prove conservation:
-   `entries_removed_from_index == entries_added_to_state` (set equality, not
+   `entries_removed_from_index == entries_added_to_memory` (set equality, not
    just count). Target comfortably under the load cap; do not chase a smaller
    number by demoting genuine must-fire entries.
 4. **Use a high-reasoning subagent to index both stores** and PROPOSE the moves
-   (it produces the new index, the state value, and a verification checklist);
-   you review the judgment calls (which must-fire entries to keep) and apply.
-   Watch for **line-packing collateral**: if two entries share one physical
-   line, demoting one must not drag its line-mate out with it.
+   (it produces the new index, the `thrum memory` payloads, and a verification
+   checklist); you review the judgment calls (which must-fire entries to keep)
+   and apply. Watch for **line-packing collateral**: if two entries share one
+   physical line, demoting one must not drag its line-mate out with it.
 5. **Refuse the size-nag hook.** A `PostToolUse` hook may fire after an index
    edit demanding "compact / merge or drop stale entries." Merge and drop are
    forbidden by this contract; the sanctioned action is verbatim relocation,

@@ -1,6 +1,8 @@
 ---
 name: memory-maintenance
-description: "Memory: Maintenance"
+description:
+  "Update, supersede, delete, recover, or audit existing thrum memory entries,
+  edges, and hierarchy."
 # source: claude-plugin/skills/memory-maintenance/SKILL.md
 ---
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Diagnosing Fleet And Daemon"
-  short_description: "Diagnosing Fleet And Daemon"
-  default_prompt: "Diagnosing Fleet And Daemon"
+  short_description: "Lookup table for diagnosing fleet, daemon, database-lock, and agent-liveness issues in one command."
+  default_prompt: "Lookup table for diagnosing fleet, daemon, database-lock, and agent-liveness issues in one command."

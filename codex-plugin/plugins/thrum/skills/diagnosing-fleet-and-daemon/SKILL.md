@@ -1,6 +1,8 @@
 ---
 name: diagnosing-fleet-and-daemon
-description: "Diagnosing Fleet And Daemon"
+description:
+  "Lookup table for diagnosing fleet, daemon, database-lock, and agent-liveness
+  issues in one command."
 # source: claude-plugin/skills/diagnosing-fleet-and-daemon/SKILL.md
 ---
 

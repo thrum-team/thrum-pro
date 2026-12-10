@@ -1,4 +1,4 @@
 interface:
   display_name: "Project Rules Protocol"
-  short_description: "Project Rules Protocol"
-  default_prompt: "Project Rules Protocol"
+  short_description: "Load and apply project-local role rules from thrum memory at session start."
+  default_prompt: "Load and apply project-local role rules from thrum memory at session start."

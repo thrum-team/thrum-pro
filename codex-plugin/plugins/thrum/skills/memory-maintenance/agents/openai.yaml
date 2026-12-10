@@ -1,4 +1,4 @@
 interface:
   display_name: "Memory: Maintenance"
-  short_description: "Memory: Maintenance"
-  default_prompt: "Memory: Maintenance"
+  short_description: "Update, supersede, delete, recover, or audit existing thrum memory entries, edges, and hierarchy."
+  default_prompt: "Update, supersede, delete, recover, or audit existing thrum memory entries, edges, and hierarchy."

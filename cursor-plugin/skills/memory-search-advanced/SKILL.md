@@ -1,6 +1,6 @@
 ---
 name: memory-search-advanced
-description: ""
+description: "Run thrum memory search with RAG (--near), complex predicates, pagination, and MEM hint codes."
 version: "0.11.0"
 license: "Apache-2.0"
 ---

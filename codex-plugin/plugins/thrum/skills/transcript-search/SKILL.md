@@ -1,14 +1,24 @@
 ---
 name: transcript-search
-description: "Transcript Search"
+description:
+  "Syntax for thrum transcript search and show - search past agent sessions
+  instead of grepping .jsonl files. For remember/recall questions use the
+  history-search skill."
 # source: claude-plugin/skills/transcript-search/SKILL.md
 ---
 
 ## Searching Past Sessions and Agent Transcripts
 
-`thrum transcript` searches and reads the agent session transcripts on THIS box
-only. It talks to the local daemon; there is no cross-peer search. It is a Pro
-feature.
+Never grep, cat or jq the raw `.jsonl` transcript files; use this command.
+Briefs for sub-agents must say the same.
+
+`thrum transcript search` defaults to your own agent; `--all` covers every agent
+on this box; `--agent` reaches a remote agent homed on another connected, peered
+and allowed daemon (the narrower search for one remote agent); `--all-daemons`
+covers all connected, peered and allowed daemons. A daemon listed as "not
+searched" was NOT covered, so never report NOT FOUND for it.
+`thrum transcript show` is local-only: open a remote hit by asking an agent on
+that machine. Transcript search is a Pro feature.
 
 ### Workflow
 

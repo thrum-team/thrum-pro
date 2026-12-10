@@ -1,4 +1,4 @@
 interface:
   display_name: "Snapshot Protocol"
-  short_description: "Snapshot Protocol"
-  default_prompt: "Snapshot Protocol"
+  short_description: "Compose a comprehensive restart, compact, or sleep snapshot using the authoritative worktree and write rules."
+  default_prompt: "Compose a comprehensive restart, compact, or sleep snapshot using the authoritative worktree and write rules."
