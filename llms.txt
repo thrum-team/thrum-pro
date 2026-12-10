@@ -1,4 +1,4 @@
-# Thrum v0.11.0-dev
+# Thrum v1.2.1
 
 > Git-backed messaging for AI agent coordination. Real-time. Cross-machine. Cross-repo. Persistent.
 
@@ -25,7 +25,7 @@ New in v0.8.0:
 - Worktree management (`thrum worktree create/teardown/list`) — git worktrees
   with automatic thrum and beads redirect wiring.
 - Orchestrator role — plan execution with review gates, agent lifecycle, and
-  worktree management. Includes `thrum:orchestrate` skill.
+  worktree management. Includes `thrum-orchestrate` skill.
 - Multi-runtime tmux — `ClaudePID` renamed to `AgentPID` (schema v17).
   `PreferredRuntime` field + `--runtime` flag on `thrum quickstart`. OpenCode,
   Codex, and other runtimes launch via tmux alongside Claude.
@@ -41,10 +41,13 @@ New in v0.8.1: CI fix for npm publish packaging (no user-facing changes).
 
 New in v0.8.2:
 - Cursor plugin — full Cursor integration with rules, hooks, skills, commands,
-  and MCP config. Deployed via `cursor-plugin/local-install.sh` into `.cursor/`.
+  and MCP config. Installed from the `thrum-team/thrum-pro` marketplace (or via
+  `./plugins/cursor-plugin/local-install.sh` from an unpacked pro-bundle).
 - Antigravity (agy) — converts the Claude Code plugin: `agy plugin install
-  https://github.com/leonletto/thrum-pro/tree/main/claude-plugin`. No hooks or MCP
-  after conversion; Thrum types `/thrum:prime`.
+  https://github.com/thrum-team/thrum-pro/tree/main/claude-plugin`. No MCP after
+  conversion. agy 1.5.8 loads `claude-plugin/hooks.json` (a restart capture saw its SessionStart
+  hook fire); that entry is removed, leaving PostToolUse, PreInvocation and Stop, so the daemon's
+  typed prime (preset PrimeCommand `/thrum:prime`) is the intended single prime.
 - Worktree create quickstart fix — `thrum worktree create` with quickstart
   flags now creates a real tmux session (kept, not destroyed) and runs
   quickstart inside it via SendKeys instead of the old temp-session + queue
@@ -88,6 +91,10 @@ New in v0.9.0:
   `permission_supervisors` entry. Reply via threaded reply (y/yes/approve/a or
   n/no/deny/d) OR fresh DM (y/n/yes/no/allow/deny — note `approve` and `a`
   don't trigger fresh-DM path).
+  Prompts are also mailed to the `@user:` owner when email notify is on (Pro); reply by email with
+  approve, deny or a digit alone on the first line, above the quote. The owner (the single `users` entry) is
+  told at once, with the coordinator, unless `permission_owner_copy` is false; other `@user:` entries follow
+  once `permission_human_delay` (default 5m) passes with the prompt still visible.
 - Identity guards — 8 named enforcement checkpoints (cross_worktree, G1a/G1b
   quickstart guards, non_git_bootstrap, unauthenticated_rpc,
   daemon_writer_liveness, prime_ownership, dead_pid_auto_reclaim).
@@ -206,7 +213,7 @@ New in v0.10.0:
   mode).
 
 New in v0.9.2:
-- Role configuration system — `/thrum:configure-roles` answers
+- Role configuration system — `thrum-configure-roles` answers
   persist under a new `role_config` top-level key in `.thrum/config.json`
   (per-role autonomy + scope + rendered_hash; top-level schema_version).
   `thrum roles refresh` regenerates `.thrum/role_templates/<role>.md` from
@@ -261,7 +268,7 @@ All commands accept these flags:
 
 ### Setup & Orientation
 
-  thrum init [--force] [--stealth] [--runtime claude|codex|cursor|antigravity|copilot|muse|opencode|cli-only|all] [--dry-run] [--skills] [--agent-name NAME] [--agent-role ROLE] [--agent-module MODULE]
+  thrum init [--force] [--stealth] [--runtime claude|codex|cursor|antigravity|copilot|muse|opencode|cli-only|all] [--dry-run] [--skills] [--non-interactive] [--yes] [--name NAME] [--role ROLE] [--module MODULE] [--worktrees-root PATH] [--roles enhanced|default|skip] [--tracker beads|native] [--no-daemon]
     Initialize Thrum in the current repository. Optionally generate runtime-specific configs.
     --skills installs just the thrum skill without full runtime configuration.
     Populates the `identity` block in config.json (daemon_id generated once via Bootstrap; idempotent).
@@ -284,9 +291,16 @@ All commands accept these flags:
     The CLAUDE.md path is for Claude Code without the plugin, or other runtimes (codex,
     cursor, opencode). Use one or the other, not both.
 
+  thrum setup windows-runtime
+    Read-only WSL-to-Windows runtime check. Prints "not WSL; nothing to check" off WSL (exit 0).
+    On WSL runs four checks, each printing "ok <name>: ..." or "FAIL <name>: ..." plus a "  fix:" line; exits nonzero when any check fails.
+    jq: cmd.exe /c where jq must find jq. codex: codex.exe on PATH, its shim resolves, and codex-code-mode-host.exe sits beside it.
+    WSLENV: must include THRUM_HOME/p. interop: with a WSL_INTEROP alias, cmd.exe /c ver must exit 0 (a nonzero exit is a FAIL; a dead socket reports "connect failed"); skipped with no alias.
+
   thrum quickstart --name <agent-name> --role ROLE --module MODULE [--display NAME] [--intent TEXT] [--runtime PRESET] [--dry-run] [--force] [--no-init] [--preamble-file PATH]
     Register agent, start session, generate runtime config, and set intent in one step.
-    Runtime presets: claude, codex, opencode, cursor, copilot, antigravity, muse, shell.
+    --display: sets the display name; no automatic "Role (Module)" display is set. Rules: trimmed, at most 64 characters, no control characters, unique across this daemon and its paired peers.
+    Runtime presets: claude, codex, opencode, cursor, copilot, antigravity, muse, shell, claude-win, codex-win.
     --runtime writes `preferred_runtime` to the identity file (used by `thrum tmux launch`).
     G1a guard: refuses self-rename (caller already owns an identity in this worktree); --force bypasses.
     G1b guard: refuses name collision with a live foreign PID; --force bypasses.
@@ -300,17 +314,33 @@ All commands accept these flags:
   thrum version
     Show version, build hash, repository URL, and documentation URL.
 
+  thrum eula accept --version <eula-version> --sha256 <eula-sha256> [--tos-version <tos-version> --tos-sha256 <tos-sha256>] [--method cli_prompt|mac_app]
+    Record the user's acceptance of the exact bundled EULA. Supply both optional ToS flags together
+    to record acceptance of the exact bundled Terms of Service in the same call.
+    --method accepts cli_prompt or mac_app. Omitting --method records app_cli.
+
+  thrum update [--check] [--version vX.Y.Z] [--allow-downgrade] [--restart|--no-restart] [--rollback]
+    Update the running binary in place to the latest release (alias: thrum upgrade).
+    --check prints current and latest and exits 0 current, 10 update available, 11 Homebrew tap behind, 1 error.
+    Homebrew install: runs 'brew upgrade --cask thrum-team/tap/thrum-pro' (--version unsupported). Otherwise runs the embedded installer (checksum verified, atomic replace, old binary kept as thrum.prev); an unwritable directory prints the sudo command, thrum never runs sudo.
+    Exit codes: 0 ok/current, 10 (--check) update available, 11 tap behind (nothing changed), 12 licence not accepted, 1 error. --allow-downgrade is separate from --version. A sudo hint repeats --version and --allow-downgrade. A binary not named thrum, or in the Caskroom with brew unavailable, is refused.
+    Exits 12 and prints THRUM_ACCEPT_EULA=<version> when the new binary reports it is not accepted.
+    A running daemon is restarted only after a yes on a terminal or --restart; otherwise the commands are printed. On Linux, if the running daemon is a different binary than the one updated, nothing is restarted and a note names both (elsewhere the restart prompt applies as usual). A downgrade needs --allow-downgrade. --rollback restores thrum.prev (safe only before the new daemon first started).
+
   thrum prime [--json]
     Gather comprehensive session context for agent initialization or context recovery.
-    Shows: identity, session, team, inbox summary, branch, daemon status, commands, listener instruction.
+    Shows: identity, session, team, inbox summary, queue (open bundles, with "(by @name)" when assigned by someone), "Your issues" (native tracker only: up to 5 open issues assigned to the calling agent, in_progress first then by priority, with "+N more" and the thrum issue list --assignee command when there are more; also shown with --light; omitted when none), branch, daemon status, commands, listener instruction.
     G5 guard: must be called from the topmost runtime process, not from inside another agent's process tree.
+    Memory index report: on a fresh start prime reads the shared memory index file of the agent's own runtime (Claude: ~/.claude/projects/<project>/memory/MEMORY.md, where <project> is the main checkout's path with every non-alphanumeric character replaced by '-'; Muse: ~/.local/share/muse/memory/personal/MEMORY.md; Codex: ~/.codex/AGENTS.md, or AGENTS.md under an absolute CODEX_HOME; Cursor, OpenCode, Copilot and Antigravity have no shared index and get no section) and prints one section near the top of the briefing, after the identity and inbox lines, listing every finding with no limit and a fix for each: WRONG (the line's memory ID is unknown, or the memory is superseded, purged or archived: repoint or correct the line, never delete it), CHECK (the memory exists but the line's text differs from its text: replace the line's text), MISSING (a memory with scope project and tag 'indexed_in:runtime_memory' has no line: add one; a memory that also carries the tag 'personal' is never listed), STRAY (a memory ID on the line could not be read as a pointer). The Codex and Muse files are shared by every project on the machine while each project keeps its own memory store, so a WRONG line that says 'not found' may belong to another project: leave it alone. Nothing in an index is ever deleted and no finding asks for it: a WRONG line is repointed to the successor of a superseded memory where that is clear, and otherwise stays in place, still reported, until a person removes it. Each runtime's report lists a box-wide memory until its own file has the line. A list longer than the Codex or Muse hook output cap is cut by the hook and nothing tells the agent. Prime only reads the file and never writes it; fix findings with the memory-to-thrum-pointer skill. The section shows when THRUM_PRIME_SOURCE, which the Claude and Codex SessionStart hooks set to the session start reason, is empty, 'startup' or 'clear', not after 'resume' or 'compact'; a later hand-run 'thrum prime' shows it again. Muse shows it unless prime just restored a restart or compact snapshot. If prime cannot read the memories it prints no findings and names index_report in the STARTUP CONTEXT INCOMPLETE block.
+    Personal memory block: for an agent with memories scoped to itself (--scope agent) and tagged 'personal', prime also writes a marked block of their trigger lines and IDs into a file in the agent's own worktree, which the runtime reads at session start (Claude and Copilot read it before the SessionStart hook rewrites it, so a change shows one session later; on Codex the first probe in a session missed the block in 3 of 3 sessions). In a file you edit yourself the block is inserted or replaced: CLAUDE.local.md (Claude), GEMINI.md (AGY, only when git does not track it). Every file Thrum writes the block into, those included, is added to the git exclude file as a root-anchored entry, once (the path 'git rev-parse --git-path info/exclude' prints, so it works in a linked worktree). Files Thrum creates: .github/instructions/thrum-personal.instructions.md (Copilot), .cursor/rules/thrum-personal.mdc (Cursor), .opencode/thrum-personal.md listed in .opencode/opencode.json (OpenCode). Muse gets one empty file per pointer under .agents/memory/ with the trigger in the file name, and Thrum adds that directory to .git/info/exclude. Codex gets the block inside AGENTS.override.md, which prime creates when missing (same generation as 'thrum runtime init codex') for an agent with personal memories. On Codex the block may not be seen on the first turn of a session; the override is refreshed by thrum tmux create, not by a raw codex start. Text outside the BEGIN/END THRUM PERSONAL MEMORY markers is never changed. A file with unpaired or repeated markers, a tracked file, a symlink, a directory, or a file Thrum creates that exists without the markers (delete it and Thrum creates it again) is left untouched and the briefing says why. At most 60 pointers or 8 KB are written, with one line for the rest.
 
   thrum completion [bash|fish|powershell|zsh]
     Generate shell autocompletion scripts.
 
 ### Messaging
 
-  thrum send [--scope type:value] [--ref type:value] [--mention @agent_name] [--thread ID] --to @agent_name [--to @agent_name ...] [--format markdown|plain|json] [--structured JSON] --stdin | --body-file FILE
+  thrum send [--scope type:value] [--ref type:value] [--mention @agent_name] --to @agent_name [--to @agent_name ...] [--format markdown|plain|json] [--structured JSON] [--alert] --stdin | --body-file FILE
+    (--alert flags the message for human attention: bypasses focused-tab notification suppression and pins until read; use only when waiting on the human, not for routine status)
     Send a message. --to accepts an explicit @agent_name only and is repeatable
     for multiple recipients. --broadcast and
     @everyone were removed by design — there is no
@@ -327,6 +357,8 @@ All commands accept these flags:
   thrum inbox [--scope type:value] [--mentions] [--unread] [--all|-a] [--page-size N] [--limit N] [--page N]
     List messages in your inbox. Auto-filters to messages addressed to you.
     Use --all to disable auto-filtering and show everything.
+    --query/-q (aliases --match, --grep) is a full-text search and needs Pro
+    (the transcript.search capability); see Free vs Pro.
 
   thrum sent [--to @agent] [--unread] [--page-size N] [--limit N] [--page N]
     List messages you sent, including resolved recipients and durable read state.
@@ -341,6 +373,15 @@ All commands accept these flags:
 
   thrum message get MSG_ID
     Get a single message with full details.
+    The message.get, message.list and message.since RPC rows carry origin_author_id,
+    origin_daemon and route, each omitted when empty. origin_author_id is the true
+    author behind a bridge or proxy alias. route[0] is the authoring daemon when the
+    message carried a route. origin_daemon is the daemon id stored with the row when
+    it was first written. On a message received over the RPC sync pull, origin_daemon
+    is the DELIVERING peer, not the author. On a message a peer sent to this daemon,
+    it is the delivering peer only when the sender names no origin, names a local id,
+    is a phone, or sends a route that does not name the claimed daemon; otherwise the
+    sender's claim is kept. Treat origin_daemon and route[0] as unverified.
 
   thrum message edit MSG_ID --stdin | --body-file FILE
     Edit a message (full replacement, author only). Positional body REFUSED — use --stdin or --body-file.
@@ -348,10 +389,17 @@ All commands accept these flags:
   thrum message delete MSG_ID --force
     Delete a message.
 
+  thrum message retarget MSG_ID [--source @agent] [--to @agent ...] [--remove @agent ...] [--read|--unread]
+    Correct a message's routing envelope (source / recipients).
+
   thrum message read [MSG_ID...] [--all [--apply|--force]]
     Mark messages as read. `--all` alone is a dry run (lists candidates, marks nothing);
     `--all --apply` marks the already-seen candidates; `--all --force` marks ALL unread
     (needs a fresh `--all` dry run first).
+  thrum message read --before DATE --all-recipients [--apply]
+    Operator sweep: mark read every unread delivery older than DATE (RFC3339, or YYYY-MM-DD =
+    00:00 UTC) for all local agents and users. Dry run by default; peer agents are skipped.
+    Writes no event, so it is not rebuild-proof. Safe to re-run.
 
   thrum purge --before DURATION|DATE [--confirm]
   thrum purge --all [--confirm]
@@ -368,6 +416,7 @@ All commands accept these flags:
 
   thrum agent register --role ROLE --module MODULE [--name NAME] [--display NAME] [--force] [--re-register]
     Register this agent. Identity priority: THRUM_NAME env > --name flag > identity file.
+    --display: sets the display name; no automatic "Role (Module)" display is set. Rules: trimmed, at most 64 characters, no control characters, unique across this daemon and its paired peers.
 
   thrum agent whoami
     Show current agent identity and active session.
@@ -376,52 +425,127 @@ All commands accept these flags:
     Show the agent roster and work context for the selected scope.
 
   thrum agent delete NAME
-    Delete an agent (removes identity, messages, SQLite record).
+    Delete an agent (removes identity, messages, SQLite record). Asks every paired daemon first:
+    refused if the agent is alive on any daemon or a homing daemon has its worktree. Every paired
+    daemon must answer: if any does not, nothing is deleted and the refusal names it; remove a peer
+    that is gone for good with `thrum peer remove`. A home daemon that is not in this daemon's peer
+    registry is never asked: the delete proceeds with a clear warning.
 
-  thrum agent cleanup <agent-id>... [--force] [--dry-run]
-    Check the named agents for orphan status and remove the orphaned ones. IDs are required;
-    cleanup never selects deletion targets itself.
+  thrum agent cleanup [<agent-id>...] [--dry-run] [--yes] [--force]
+    With IDs: check the named agents for orphan status and remove the orphaned ones (--force applies
+    without a prompt). With no IDs: select rows with no live process, session or worktree on any
+    paired daemon, list them, prompt y/N and delete each through agent delete (--yes skips the
+    prompt; --dry-run only lists; --force is rejected without IDs). Cleanup is maintenance that's
+    performed when everything else is healthy: it refuses, naming the daemon, if any paired daemon
+    does not answer; a row whose home daemon is not paired is skipped (listed as not checked) and
+    cleanup carries on. With IDs and --force, agents homed on another daemon are skipped: use agent
+    delete.
 
-  thrum agent set-status <working|idle|blocked> [--agent NAME]       # v0.8.0
+  thrum agent purge-candidates
+    Read-only report: each listed agent row is purgeable (not alive, no worktree, every
+    paired daemon agrees) or kept, with the reason. Same evaluation as agent cleanup with no IDs;
+    deletes nothing. Salvage archives under ~/.thrum/salvage do not block delete or cleanup and
+    remain untouched on disk for their 14-day retention window.
+
+  thrum agent status NAME --daemon-id ID
+    Read-only probe of one daemon (this one or a paired peer): present, homed, phase, alive,
+    worktree. A row the daemon does not home answers homed=false with no state.
+
+  thrum agent rename --agent NAME --display TEXT
+    Free. Set or clear an agent's display name and preserve its address. Other daemons refuse
+    the request and identify the agent's home daemon. NAME can be a bare name or qualified ID.
+    A non-empty display is trimmed, keeps its case and inner spaces, has at most 64 characters, and has no control characters.
+    It must differ, ignoring case, from every agent's name and display and from known person names, on this daemon and its paired peers; otherwise -32020 "This name is taken. Choose a different one."
+    Pass --display '' to clear the label.
+
+  thrum agent set <agent> (--parent <agent-id> | --clear-parent)
+    Run on the agent's home daemon to set or clear its parent. Changes reach peers through authenticated
+    direct-home full event streams and cold-boot rebuilds. Directed and relayed propagation are unsupported.
+
+  thrum agent set-status <working|idle|blocked|stuck> [--agent NAME] # v0.8.0
     Set agent operational status. Without --agent, updates local identity directly.
     With --agent, sends RPC to daemon to update a remote agent's identity file.
     Daemon uses this for auto-nudge detection: if pane is silent but status is
-    "working", daemon nudges on next silence event.
+    "working", daemon nudges on next silence event (and sets status to "stuck"
+    automatically after 6 unanswered permission nudges).
+
+  thrum agent worktree
+    Print this agent's daemon-registered worktree path (cwd-independent).
+
+  thrum agent model-change AGENT [--model ID] [--effort LEVEL]       # Pro
+    Change a running agent's model and/or effort through its pane, then poll until done. At least one flag
+    is required. Prints the change id, then per part (model, effort) the result and any pin warnings.
+    Ctrl-C stops waiting; the daemon keeps going. RPCs: agent.model_change, agent.model_change_status.
+
+  thrum agent move <name> --to <peer> [--worktree] [--branch <name>] [--base-branch <name>] [--reason <text>] [--json]
+    Move an agent and its durable state to a paired peer daemon (target peer name or
+    daemon ID via --to). Stops any live tmux session on the source daemon, transfers
+    personal state, queue bundles (with AssignedTo rewritten), deliveries, agent-scoped
+    memories, and monitors over peer-authenticated RPC, and retires the source agent
+    without deleting historical records. With --worktree, creates the target git
+    worktree (--branch, --base-branch), .thrum/redirect, and identity file on the
+    target peer; --reason records the retirement reason on the source daemon and --json
+    emits structured transfer counts. Move runtime-local state manually outside Thrum:
+    uncommitted git changes and local branches, Claude Code transcripts and auto-memory,
+    and machine-global runtime auth/config (see the "Moving an Agent Between Peers" guide).
 
 ### Agent Lifecycle (sleep / wake / retire / restore / resurrect)
 
-  thrum agent sleep --agent NAME [--reason TEXT] [--force]
+  These commands are Free, except `thrum agent resume`, which is Pro. The web UI's lifecycle buttons (Kill, Wake, Start,
+  Sleep, Resume, Relaunch) are Pro, except Wake and Start of an agent that has never run, which are Free; see Free vs
+  Pro.
+
+  thrum agent sleep --agent NAME [--reason TEXT] [--force] [--exact]
     (alias: park) Sleep ceremony: staleness check, self-healing PARK GATE
     directive, /thrum:restart snapshot directive, tmux teardown + queue drain,
-    then emits agent.phase.transition {to: "sleeping"}. Does NOT pack a vault
-    blob — that's a retirement artifact, not a sleep artifact.
+    then emits agent.phase.transition {to: "sleeping"}. Makes no salvage
+    archive; the worktree stays on disk. --exact matches the agent ID verbatim;
+    targeting a legacy bare row on a qualified store is phase-only (skips
+    stages 1-4, no teardown or snapshot).
 
   thrum agent wake --agent NAME
     Wake ceremony: collision check, tmux create in the agent's recorded
     worktree, tmux launch, wait for pane ready, inject the capstone trigger
     context, then emits agent.phase.transition {from: "sleeping", to: "active"}.
-    Requires the agent to have a vault blob (written by sleep); otherwise
-    escalates to the coordinator.
+    Requires a restart snapshot (.thrum/restart/<agent>.md, or the copy
+    relocated into the agent's sessions/ directory for a sleeping agent), or a
+    stale agent with an intact worktree (which starts fresh via the shared
+    fresh-start wake path); otherwise escalates to the coordinator.
+    agent.wake returns -32021 (launch_not_sent) when the shell capture is
+    blank at the launch deadline, no launch keys were sent, and owned
+    session teardown is confirmed.
 
   thrum agent retire --agent NAME [--reason TEXT]
     Retire ceremony for a sleeping agent: operator-only gate, precondition
     that the agent is already sleeping, then emits agent.phase.transition
-    {from: "sleeping", to: "retired"}. No vault blob (agent vault storage was
-    removed); --successor is refused.
+    {from: "sleeping", to: "retired"}. Makes no salvage archive;
+    --successor is refused.
 
-  thrum agent restore --agent NAME [--reason TEXT]
-    Restore a retired agent back to 'sleeping' (never reactivates directly —
-    run `thrum agent wake --agent NAME` separately afterward). Warm path: State.md present
-    on disk, just flips phase. Cold path: State.md absent, pulls the blob from
-    the vault first.
+  thrum agent restore --agent NAME [--reason TEXT] [--status]
+    Restore a retired agent back to 'sleeping' from its newest salvage archive
+    (never reactivates directly — run `thrum agent wake --agent NAME` afterward).
+    Runs as a daemon background job: recreates the worktree at its archived path,
+    copies the archive back without overwriting (differing files are listed as
+    conflicts), then sets the phase last. If the agent row was already deleted,
+    restores the worktree from the salvage archive without re-registering (relaunch
+    the agent to re-register). `--status` shows the job. No archive: flips phase
+    to 'sleeping' if the retired/archived agent's worktree still exists; else error.
 
   thrum agent resurrect --agent NAME
     Resurrect a stale agent whose process crashed with no snapshot: rebuilds
-    the restart snapshot from the agent's runtime transcript JSONL (no vault
-    blob involved, unlike restore), recreates the worktree if absent, re-
+    the restart snapshot from the agent's runtime transcript JSONL (no salvage
+    archive involved, unlike restore), recreates the worktree if absent, re-
     attaches the recorded branch if it still exists. Refuses while the
     agent's process is still alive. Does not change phase directly — run
     `thrum agent wake --agent NAME` afterward to make the agent active.
+
+  thrum agent resume <NAME> [--session ID | --latest] [--worktree PATH] [--list]
+    Pro (capability agent.web_controls). Relaunch a stale or sleeping agent into
+    one of its newest 5 earlier sessions; the CLI twin of the web UI Resume
+    button. `--list` alone lists dormant agents; an agent name is otherwise
+    required. With an agent and no --session or --latest it lists that agent's
+    sessions, relaunches nothing and exits non-zero. Local daemon only. Not the
+    same as `thrum agent sessions`.
 
   thrum agent state update | recover | last-session
     Manage scheduled-agent state.md: update records a completed session
@@ -435,6 +559,12 @@ All commands accept these flags:
   thrum agent runtime-config get <agent-name> | set <agent-name> [--model MODEL] [--effort EFFORT]
     Manage per-agent runtime configuration (model, effort). get prints the
     current pin; set writes (or clears, with an empty value) the fields.
+
+  thrum agent model catalog list --runtime RUNTIME
+    List the models of one runtime (signed catalog plus user-added) with each
+    model's effort policy and efforts.
+    A plugin update's catalog is used after the next daemon restart.
+    ~/.thrum/copilot-plugin is filled only at a copilot launch, so that root counts from the next daemon restart after that launch.
 
 ### Sessions
 
@@ -484,9 +614,9 @@ All commands accept these flags:
                             'thrum' can return every coordinator sharing a
                             'thrum*' session. Ignores the trailing :pane suffix.
     --phase PHASE   Filter to one lifecycle phase: active|warm-hold|sleeping|
-                    retired|stale|modal-blocked. Modifier — composes with
+                    retired|stale|modal-blocked|runtime-exited. Modifier — composes with
                     whichever scope is active. Typos error.
-                    --phase retired is the only way to see tombstoned agents.
+                    --phase retired, --include-inactive, and --all show retired agents.
     --system      Include reserved pseudo-agents. ⊙ glyph marks them
                   (e.g. @supervisor_<project>).
     List and expanded views now show each agent's full worktree path
@@ -494,14 +624,20 @@ All commands accept these flags:
 
 ### Context Management
 
+  thrum context save | show | clear | preamble | prime | reset-window
+    Manage agent context: save from file/stdin, show, clear, manage preamble, prime session context, or clear persisted statuswindow record.
+
   thrum state set --kind KIND --scope SCOPE (--value JSON | --stdin | --value-file PATH)
     Upsert one of your personal state entries (agent-local current state).
 
   thrum state list [--kind KIND] [--agent ID]
     List state entries; defaults to your own agent-local entries.
 
-  thrum queue list [--agent ID] [--status STATUS] [--stage STAGE]
+  thrum queue list [--agent ID] [--status STATUS] [--stage STAGE] [--assigned AGENT_ID]
     List your committed-work queue bundles, or another agent's with --agent.
+    A bundle that was assigned by someone shows "by: @name" before the assignees
+    (JSON: assigned_by). Each row ends with its assignees ("-> a, b") or
+    "unassigned"; --assigned keeps only bundles assigned to that agent.
 
 ### Coordination
 
@@ -509,7 +645,10 @@ All commands accept these flags:
     Check which agents are editing a file.
 
   thrum ping AGENT
-    Check if an agent is online (with or without @ prefix).
+    Verify an agent's process is running via its owning daemon (agent.reconcile liveness; name resolved like thrum send; may correct the agent's row).
+    Verdict alive exits 0; dead, pid-recycled, no-registration, unverified exit 1; owning-daemon-unreachable exits 2.
+    A bare peer name resolves like thrum send (agent id, prefix:id, unique bare peer name); an ambiguous name is an error naming the candidates; a peer-owned agent's verdict comes from its owning daemon.
+    Only alive is evidence the process is running; unverified and owning-daemon-unreachable are unknown.
 
 ### Sync
 
@@ -517,7 +656,7 @@ All commands accept these flags:
     Show sync loop status and last sync time.
 
   thrum sync force
-    Trigger immediate sync (non-blocking).
+    Sync now; blocks until the push lands or fails, then prints the reason.
 
   thrum sync enable | disable
     Master sync on/off switch; takes effect on next daemon restart.
@@ -544,81 +683,129 @@ All commands accept these flags:
     Start a pairing session. Displays a 16-digit peercode. Blocks until peer connects (5min timeout).
     --label is required in non-interactive mode (interactive TTY prompts otherwise). THRUM_TS_AUTHKEY must be in the daemon's env (via .thrum/.env or repo .env); 'thrum daemon restart' does not re-source .env.
     --type is MANDATORY (BREAKING in v0.9.0). Values: tailscale, local, network, repair.
+    --criticality ephemeral|standard|critical sets the friction tier that governs 'peer remove'. No flag = standard, except local peers = ephemeral (SSH peers default to standard and are no longer removed after failed dials). --bridge = --criticality critical (conflicting --criticality is an error). For a hub pairing use --criticality critical (or --bridge): removing a hub cuts off every spoke behind it.
+    --relationship replica|partner|child|parent overrides the default peer relationship (same-repo = replica, cross-repo = partner).
     Peer listeners are OFF by default: the Tailscale listener runs only if tailscale.listen is true (config key; env THRUM_TS_LISTENER overrides) or, when unset, the box already has paired tailscale peers; --type network needs lan.listen / THRUM_LAN_LISTENER likewise (or existing network peers/endpoints). An explicit false wins over existing peers. A peer add/join of an off transport is refused with the exact key, env var and 'restart the daemon' instructions; restart the daemon after changing either switch.
-    Host mode (default): with the Tailscale app installed thrum binds a single 100.64.0.0/10 host IP (no var/tsnet). Persist the mode with thrum config set tailscale.mode host|embedded (machine-local; env THRUM_TS_MODE overrides; an invalid value fails daemon boot loudly; embedded means no host-IP listener). On multi-tailnet hosts pin the reachable IP persistently via thrum config set tailscale.primary_ip <ip> (or env THRUM_PEER_LISTEN_IP alias THRUM_TS_LISTEN_IP for emergency); verify with 'thrum daemon status' + 'tailscale status'. Fail-closed: with multiple CGNAT IPs and no pin (no env and no tailscale.primary_ip), the daemon advertises no peer listener (ambiguous — status shows candidates and required pin). Machine-enforced: 'peer join' automatically TCP-dials the peercode IP:port before consuming the window and fails with an actionable unreachable-endpoint error if not reachable. Preflight from the JOINER: nc -z <advertised-ip> <port> before consuming the 5-min window. Never use 'tailscale down/logout' as workaround.
+    Host mode (default): with the Tailscale app installed thrum binds a single 100.64.0.0/10 host IP (no var/tsnet). Persist the mode with thrum config set tailscale.mode host|embedded --force (machine-local, risky; env THRUM_TS_MODE overrides; an invalid value fails daemon boot loudly; embedded means no host-IP listener). On multi-tailnet hosts pin the reachable IP persistently via thrum config set tailscale.primary_ip <ip> --force (or env THRUM_PEER_LISTEN_IP alias THRUM_TS_LISTEN_IP for emergency); verify with 'thrum daemon status' + 'tailscale status'. Fail-closed: with multiple CGNAT IPs and no pin (no env and no tailscale.primary_ip), the daemon advertises no peer listener (ambiguous — status shows candidates and required pin). Machine-enforced: 'peer join' automatically TCP-dials the peercode IP:port before consuming the window and fails with an actionable unreachable-endpoint error if not reachable. Preflight from the JOINER: nc -z <advertised-ip> <port> before consuming the 5-min window. Never use 'tailscale down/logout' as workaround.
 
-  thrum peer join [peercode] [--peercode CODE] [--repo-path PATH] --type TYPE
+  thrum peer add --type TYPE --profile phone
+    Pair a phone. The phone's request is HELD until the owner approves it; it has no credential before then and expires with the pairing code.
+
+  thrum peer pending [--all] [--json]
+    List phone pairings waiting for approval (id pp_..., device name, requested, time left, first 12 hex of the root fingerprint in groups of four, daemon id). --all adds approved, denied and expired ones.
+
+  thrum peer pending approve <id> | thrum peer pending deny <id> [--reason TEXT]
+    Approve or deny a held phone pairing. Errors (non-zero exit): no such pending pairing | already decided | that pairing expired. A phone that misses the 2-minute window after approval stays paired but cannot collect its credential: remove it and pair again. A phone whose first response was lost cannot retry while pending: deny it.
+
+  thrum peer join [peercode] [--peercode CODE] --type TYPE
     Connect to a remote peer using the peercode from `peer add` (peercode carries the destination; no --addr flag for tailscale). The joiner dials the adder's advertised IP:port — it must be reachable from the joiner's tailnet.
     Peercode format: name:ip:port:code. Accepts positional arg, --peercode flag, stdin pipe, or interactive prompt.
-    Use --repo-path for local same-machine peers (sets transport to "local").
     --type is MANDATORY (BREAKING in v0.9.0). Values: tailscale, local, network, repair.
     repair type is peer join only; used for drift reconciliation without a new peercode.
+    --criticality ephemeral|standard|critical sets the same friction tier as peer add. For a hub use --criticality critical.
+    --label is refused with --type repair (repair keeps the peer's label and name); use `thrum peer label <peer> <new-label>`.
     Multi-tailnet: the adder pins THRUM_PEER_LISTEN_IP (fail-closed without pin); the joiner proves reachability automatically via TCP dial before consuming the window (also manually with nc -z <ip> <port>). Only the joiner can prove it — adder's LocalAPI may see a different tailnet. Successful inbound pairing/dial or peer-health observation may then mark reachable; local bind/env never does.
 
   thrum peer list [--json]
     List paired peers with address, last sync, sequence number.
     drift_reconcile_failed peers show an inline └─ hint row with remediation command.
 
-  thrum peer remove <name>
+  thrum peer remove <name> [--force] [--reason TEXT] [--daemon-id ID]
     Remove a paired peer. Stops syncing immediately.
+    Tier decides what is asked. ephemeral: one y/N prompt in a terminal; --force skips it. standard: --force needed if token-paired; one y/N prompt in a terminal; --force skips it. critical: --force needed; retype the peer name in a terminal; --force does NOT skip the retype.
+    --force help: remove even if token-paired (bypasses durability guard); also skips the y/N prompt for standard and ephemeral peers (not the critical retype).
+    Prompts appear only when stdin is a terminal; piped or redirected input shows no prompt.
 
   thrum peer status [--json]
     Show detailed per-peer health: pairing time, auth status, sync state.
 
   thrum peer configure [<peer-name>] <action> <agent-name> [--daemon-id ID]
+  thrum peer configure [<peer-name>] --child-backups on|off|default [--daemon-id ID]
+  thrum peer configure [<peer-name>] --take-permissions on|off|default [--daemon-id ID]
+    Add/remove proxy agents, toggle child backup offers/storage, or take this daemon's permission setting from a reduced peer (on needs Pro; off removes the kept copy).
+
+  thrum peer relationship [<peer-name>] <replica|partner|child|parent|default> [--daemon-id ID]
+    Set or reset a peer's relationship. Widening to replica arms sync.message_baseline + sync.record_baseline (9 kinds: state_tombstones, state_entries, graph_nodes, graph_edges, graph_comments, issue_ops, agent_deletes, sessions, message_archives).
+
+  thrum peer child-backup list|export|delete <peer> [<archive>] [--out PATH] [--json]
+    Inspect, export, or delete child backup archives stored on a parent hub (via peer.child_backup_put).
+
+  thrum provision <ssh-alias> [--provider NAME] | thrum provision down <name>
+    Provision a child daemon over an existing SSH config alias or provider (replaces removed sandbox --remote) and pair as child/parent. Does not confirm host keys or launch an agent.
+
+  thrum tunnel <ssh-alias>
+    Connect two already-running daemons over an SSH config alias.
+
+  thrum peer configure [<peer-name>] <action> [args...] [--daemon-id ID]
     Manage proxy agents for a peer. Actions: add-agent, remove-agent.
     A name shared by several peers is refused and lists their daemon IDs;
     --daemon-id picks one (<peer-name> may then be omitted).
-    Proxy agents appear locally as prefix:name (e.g., sf:coordinator_1).
-    TROUBLESHOOTING unknown-recipient bounces: if `thrum send --to @<agent>`
-    on a paired box bounces with unknown recipient (the agent lives on the
-    PEER, not locally — it is absent from the local agents table), register
-    it as a proxy agent on the SENDING side first:
-      thrum peer configure <peer-name> add-agent <agent-name>
-    Then send to @<agent-name> (or @<peer-prefix>:<agent-name>). Cross-peer
-    addressing is not auto-discovered; each side must add-agent the remote
-    agents it wants to address.
-
-    Reaching an agent on a daemon you are not paired with: a message routes
-    through a directly paired peer, never by pairing with the target daemon.
-    The sending daemon resolves a recipient from its local agents and from the
-    agents registered on its directly paired peers only. For an agent that
-    lives on a daemon you are not paired with, run once on the SENDING daemon,
-    per remote agent, naming the directly paired peer that knows the agent:
+    Find the remote agent's address with thrum team. Send to @name@handle,
+    or use @name@daemon-id when the handle is ambiguous. The legacy message
+    recipient tier looks for a bare or peer-qualified agent row and delivers
+    to its exact stored ID. Without either row, it refuses the address.
+    Agent commands using the general resolver refuse the legacy prefix form.
+    For a legacy relay route, register the agent on the sending daemon through
+    a directly paired peer that knows the agent:
       thrum peer configure <relay-peer-name> add-agent <agent-name>
-    Then thrum send --to @<agent-name> routes through that peer. Do this on
-    each side that needs to send. Check pairing with thrum peer list (direct
-    peers only) and delivery with thrum message get <id>, which shows
-    (delivered) per recipient.
-    Not the fix: pairing the two daemons with each other. Not needed for
-    delivery: thrum peer relayed add and thrum peer relayed grant, which
-    govern what a daemon accepts from a relayed origin. Notes: relayed add
-    --via takes daemon IDs, not peer names; relayed grant does not validate
-    the capability key (the messaging key is can_send_messages).
-    After add-agent, the supervisor may report "Unresolved agent records" for
-    the proxy rows: reconcile asks the relay, which refuses with "owned by
-    daemon X ... no second hop". A build with the reconcile owner pointer
-    follows the named owner once and the warning clears; older builds keep
-    the warning. Do NOT delete those rows as the supervisor suggests: deleting
-    them removes the routing.
+    Use the qualified agent address when available. If the legacy proxy is the
+    only entry, use its exact address from thrum team. Try the send before
+    concluding the agent is unreachable. Check the peer with thrum peer list
+    and confirm delivery with thrum message get <id>.
+    peer relayed add and peer relayed grant govern what a daemon accepts from
+    a relayed origin. Delivery through the explicit route above needs only
+    that route setup. peer relayed add --via takes a daemon ID. peer relayed
+    grant does not validate the capability key. Use can_send_messages for
+    messaging.
+    After add-agent, older builds may report "Unresolved agent records" for
+    the proxy rows (role "remote"): reconcile asks the relay, which refuses with
+    "owned by daemon X ... no second hop". A build that skips role "remote"
+    rows in the incomplete-record scan never raises the warning for them. Do
+    NOT delete those rows as the supervisor suggests: deleting them removes the
+    routing.
 
-  thrum peer grant[<peer-name>] [--daemon-id ID] [--capabilities KEYS] [--revoke KEYS]
+  thrum peer grant [<peer-name>] [--daemon-id ID] [--capabilities KEYS] [--revoke KEYS]
     Grant (--capabilities) or revoke (--revoke) capability keys for a peer.
     KEYS is comma-separated snake_case keys, e.g. can_mirror_tmux; --capabilities
     all grants every owner-exposed capability. Keys not named keep their value.
     A change reaches an open connection at its next gate check; no reconnect.
-    A request relayed through another peer needs two grants on this daemon: on
-    the relay can_relay_<cap> (when that key is unset the relay's plain can_<cap>
-    applies; an explicit false denies) AND can_<cap> on the origin (paired with this
-    daemon directly, or recorded with thrum peer relayed add). Granting to a peer with no positive
+    A request relayed through another peer is judged on this daemon's own
+    grants. Through a hub, reads are admitted on hub pairing; a write needs this
+    daemon's own pairing or grant for the origin. mTLS and pairing are required
+    at each hop. The relay needs can_relay_<cap> (when that key is unset its
+    plain can_<cap> applies; an explicit false denies). A record this daemon
+    holds of the origin (a pairing, or a record made with thrum peer relayed
+    add and granted with thrum peer relayed grant) binds: it needs can_<cap>
+    there. An origin with no record may only read; one the relay marks as a
+    phone gets only the phone-origin defaults. tmux.check-pane,
+    sync.pull, sync.catchup and config.sync_pull record state while answering,
+    so they count as writes. message.list and agent.whoami are reads: a relayed
+    call records no last-seen time and no seen receipts.
+    Granting to a peer with no positive
     direct-connection signal still applies and prints a warning on stderr.
+    The method-scoped phone-origin default grants can_send_phone_input for
+    tmux.send and tmux.sendFixedKeys. It applies only to a phone one hop
+    away, when the relay holds can_relay_send_phone_input and this daemon is
+    Pro-entitled. An explicit relayed record for the phone (even one that is
+    false) overrides the default.
     When two peers share a name the name is refused and lists their daemon IDs;
     --daemon-id picks one (the name is then optional; the daemon ID wins).
 
+  thrum peer capabilities [<peer-name>] [--daemon-id ID] [--json]
+    Read a peer's capabilities (read-only; operator-gated, like grant): one line per
+    key with the origin default, this daemon's local override and the peer's published
+    override (- = unset), the effective value, and [relay] on can_relay_<cap> rows
+    (shown when the daemon reports them). --daemon-id picks the peer when its name is shared.
+    By relationship, a child peer defaults to messaging and peer notification relay only,
+    while a parent peer defaults to the full same-repo set. Reduced-relationship peers
+    pull with wants_reduced=true (refusing full streams); peer list/status report
+    serves_reduced, served_reduced, and reduced_stream_error.
+
   thrum peer relayed add <origin> --via <relay>[,<hop>...]
-    Record an origin reachable only through a directly paired relay. --via is the
+    Record an origin reachable only through a directly paired relay, to let it
+    write or to limit what it reads. --via is the
     relay first, then the hops toward the origin; the route is echoed as
-    route: <relay> -> <hop> -> <origin>. A relayed origin has no grants until you
+    route: <relay> -> <hop> -> <origin>. A recorded relayed origin has no grants until you
     grant them, and a grant admits it only on that exact route.
 
   thrum peer relayed list
@@ -637,6 +824,15 @@ All commands accept these flags:
     thrum peer grant <peer-name> --capabilities <key>. --daemon-id picks the
     peer when its name is shared by several peers.
 
+  thrum peer label [<peer>] <new-label> [--daemon-id ID] [--json]
+    Set a paired peer's label. The label also becomes its name in `peer list`
+    and by-name lookups (a name already used by another peer gets a #XXXX
+    suffix; a name giving two peers the same proxy-bridge identity is refused).
+    Persists across daemon restarts; do not hand-edit var/peers.json. For a
+    connected peer, proxy registrations from it are refused until the daemon
+    restarts (its bridge keeps the old name until then).
+    --daemon-id picks the peer when its name is shared (<peer> may then be omitted).
+
   thrum peer set-coordinator [<peer>] <agent-name> [--daemon-id ID]
     Set (or clear, with an empty agent-name) the coordinator agent ID for a peer.
     A name shared by several peers is refused and lists their daemon IDs;
@@ -646,7 +842,7 @@ All commands accept these flags:
     Rotate the mTLS root CA and push the new root to reachable peers.
 
   thrum peer upgrade-mtls [<peer-name>] [--daemon-id ID]
-    Trigger an in-band mTLS upgrade for an already-paired 0.11 peer.
+    Trigger an in-band mTLS upgrade for an already-paired peer.
     A name shared by several peers is refused and lists their daemon IDs;
     --daemon-id picks one (<peer-name> may then be omitted).
 
@@ -675,12 +871,12 @@ All commands accept these flags:
     Toggle or query single-agent mode. Without args, prints current mode.
     When enabled: no listener, no cron watchdog, no stop hook, no messaging protocol.
     Context features (prime, sessions, restart snapshots) still work.
-    Default for new repos after thrum init.
+    Disabled by default for new repos after thrum init.
 
 ### Runtime Presets
 
   thrum runtime list
-    List all runtime presets (claude, codex, opencode, cursor, copilot, antigravity, muse, shell).
+    List all runtime presets (claude, codex, opencode, cursor, copilot, antigravity, muse, shell, claude-win, codex-win).
 
   thrum runtime show <name>
     Show details for a runtime preset.
@@ -705,6 +901,97 @@ All commands accept these flags:
   thrum roles deploy [--agent NAME] [--dry-run]
     Re-render preambles for registered agents from role templates. Full overwrite.
 
+  thrum roles bundle install <zip>
+    Install or replace a role bundle from a zip (Pro, roles.bundles). Prints every result field.
+    A bundle may carry permissions.json, {"choices": {"<entry or group id>": "allow"|"deny"}}: the
+    bundle permission layer for that role, below owner settings, above built-in defaults, over the
+    autonomy level's choices, in force without Pro. A malformed file is refused, naming it.
+
+  thrum roles bundle list
+    List installed role bundles.
+
+  thrum roles bundle remove <role>
+    Move a bundle's files to the archive; refused while a non-retired agent has the role.
+
+  thrum roles bundle pack <folder> -o <zip>
+    Zip a bundle folder after the install checks. No daemon call, free. All four take --json.
+
+  thrum skills sync <agent>|--role <role>|--all [--reload] [--json]
+    Sync installed skills for local agents. --reload requests pickup for running agents.
+    Reports every result and exits nonzero if any result contains an error.
+
+  thrum permissions list [--suggest [--role <role>]] [--json]
+    List permission entries with explanations. --suggest prints, per role, the prose rules to paste.
+
+  thrum permissions status [agent] [--json]
+    Per local agent (or the one named): the resolved permission set with the deciding layer, the files
+    written, "restart to pick up" when the set now differs from the one the last launch wrote, and report
+    lines (rules that could not be written, rules left out, a setting ignored without Pro, a box-wide
+    allow list not in force, a launch that skipped writing files because the pane directory is not the
+    registered worktree, a role bundle's permissions.json that is malformed (bundle_permissions_invalid,
+    ignored) or names unknown ids (bundle_unknown_ids)). Read-only; Free. The roster warning on agent list is empty after a daemon restart
+    until the next launch; status reads the record, so it loses nothing.
+
+  thrum permissions set <name> <allow|deny> [--role R|--runtime T|--agent A]
+  thrum permissions unset <name> [--role R|--runtime T|--agent A]
+    Change one choice at one level (default: all agents). Pro (agent_permissions.edit).
+    A bad id or choice prints a warning and is stored as given.
+
+  thrum permissions editors add|remove <agent>
+    Agents on the list may edit permissions; only the owner changes the list. Pro.
+
+  thrum permissions custom add --command <text> [--tool shell|read|edit|write|web|mcp] [--note <text>]
+  thrum permissions custom add --prose <text> [--note <text>]
+  thrum permissions custom remove <custom:id>
+    Add or remove your own rule. The id is custom:<12 hex> derived from the text, so adding the same text twice
+    changes nothing. Then allow or deny it with permissions set <custom:id>. Remove also clears its choices.
+    Pro (agent_permissions.edit). Warnings (chained commands, a rule that repeats a built-in entry, a command
+    that will be left out of rules files, a tool no runtime renders today) never refuse the add.
+
+  thrum permissions import [--dry-run] [--pick <row_id,...>|--all] [--role R|--runtime T|--agent A]
+    Scan runtime rule files (repo, user home, agent worktrees) for hand-written allow and deny rules and import
+    them as custom entries. The scan only reads files. It leaves out rules thrum wrote, rules equal to a catalogue
+    entry and rules already imported (counted as excluded), and counts rules it cannot convert (reasons in --json).
+    Bare import and --dry-run write nothing and print the rows with their row ids; --pick or --all imports
+    (default level: all agents). The row id is stable for the same rule. Deny wins: a rule found as both allow and
+    deny is stored once as deny, and a stored deny is never replaced by an imported allow (a warning says so).
+    Pro (agent_permissions.edit); agents must be on the editors list.
+
+  thrum permissions denied report <command> [--note <text>]
+  thrum permissions denied list [--limit N]
+    Free. report records one denied command (first line, redacted) for the calling agent and sends the owner a
+    notice naming the agent and the command; the notice is best effort. list shows one row per command, role
+    and runtime, newest first, at most 500 (COUNT LAST ROLE RUNTIME AGENT COMMAND), with the role resolved
+    from the registered agent. Commands ignored with denied ignore are left out only while the setting is in
+    force (Pro); a Free daemon lists every row.
+    The footer says how many rows the limit hid and how many older log lines were not read (only the newest
+    20000 lines are read); --json carries hidden and older_lines.
+  thrum permissions denied ignore <command>
+  thrum permissions denied add <command> (--role R|--runtime T|--all)
+    Pro (agent_permissions.edit); agents must be on the editors list. ignore hides the command from the list
+    (the log keeps every line). add denies the command prefix at that level: a built-in entry with the same
+    shell rule is denied, otherwise a custom entry is created and denied. An agent level is refused.
+
+  Local RPCs for permission rules (Unix socket and local web UI):
+    Free: permissions.catalog, permissions.get, permissions.status, permissions.denied_report {command, note},
+    permissions.denied_list {limit}.
+    Pro (agent_permissions.edit): permissions.set, permissions.unset, permissions.editors_set,
+    permissions.custom_add, permissions.custom_remove, permissions.import_scan (read-only),
+    permissions.import_apply {row_ids, level, name}, permissions.denied_ignore {command},
+    permissions.denied_add {command, level, name}.
+    permissions.get also returns the stored custom entries, keyed by custom:<id>.
+    These are not the Autonomy methods agent_permissions.*.
+
+  Local RPCs for skills and custom roles (Unix socket and local web UI):
+    Free: skills.catalog.get, skills.sync, skills.agent.status, skills.import.preview, roles.custom.get.
+    Pro (skills.edit): skills.selection.set, skills.import.commit, roles.custom.create, roles.custom.update.
+    roles.custom.get {name} returns name, preambles (strict and autonomous bodies), and required_skills.
+    roles.custom.update {name, mode?, preamble?, required_skills?} echoes the applied fields.
+    Send mode with preamble to replace that Markdown body and preserve its YAML frontmatter.
+    Omit preamble or required_skills to keep that field. Send required_skills: [] to clear the locks.
+    Import files carry base64 contents. Preview returns SHA-256 digests for commit.
+    After a lapse, existing custom roles, skills and saved selections keep working.
+
   thrum roles refresh
     Regenerate .thrum/role_templates/<role>.md from saved answers.
 
@@ -717,8 +1004,8 @@ All commands accept these flags:
 
   thrum roles configure
     Configure role templates from flags or detected agent roles (no AI required).
-    Re-renders .thrum/role_templates/<role>.md and re-appends the repo-root
-    role-rules/<role>.md, so those rules survive while hand edits to the
+    Re-renders .thrum/role_templates/<role>.md and re-appends
+    .thrum/policy/roles/<role>.md, so those rules survive while hand edits to the
     generated template are replaced. --deploy then pushes to registered agents.
 
 ### Configuration
@@ -726,8 +1013,59 @@ All commands accept these flags:
   thrum config show [--json]
     Show effective configuration from all sources (config.json, env, defaults).
 
-  thrum config set tailscale.listen <true|false|on|off|"">   (machine-local; local unix socket only)
-  thrum config set lan.listen <true|false|on|off|"">         (machine-local; local unix socket only)
+  thrum config get|show <key> [--json]
+    One setting: value, source (stored | env override <NAME> | resolved default | cleared (resolved default) | user),
+    scope (local | fleet | user); secrets print <redacted>. Source fleet = a key in fleet_settings; when the key is also
+    in user_settings, the user_settings value applies on this box and the output shows which applied plus the shadowed
+    fleet value (text and --json). A deleted fleet key reads as absent.
+
+  thrum config set <key> <value> [--force] [--force-peer <peer>]
+  thrum config unset <key> [--force]
+    <key> is a dotted path (case-insensitive) or the last segment of exactly one path (mode -> tailscale.mode; the
+    resolved path is printed). A bare segment that ends several paths (color, listen, enabled, host, port) and a near-miss
+    (trakcer, user, plan) are refused with candidates. Any other key is a user setting in user_settings (this box, never
+    synced); user_settings.<key> stores a key the rules would refuse. A value is JSON, else text; a text setting keeps a
+    number as typed. A JSON object for a whole struct block (peers, terminal_mirror, heartbeat) sets only the members it names and keeps the rest; an unknown member is refused and a risky member that changes needs --force. A risky setting is refused without
+    --force, printing current/new/effect/reason (secrets <redacted>). Success prints the effect: live, next call, or
+    restart needed. unset resets to absent or removes a user key; refused for true/false settings and risky ones
+    without --force. Same checks with the daemon down (direct write).
+    Settings reference: get, set and unset work on every registered path. The registry fixes each setting's type and,
+    where it has one, its allowed values or numeric range; a few text settings add a format rule (worktrees.base_path:
+    absolute, ~ expands, no ..; backup.schedule: off or a Go duration; heartbeat.overnight_window.from
+    and .to: HH:MM, .tz: an IANA zone; sandbox.tmux_socket: [A-Za-z0-9_-]+ and not default, and sandbox.enabled needs a
+    valid one). A risky setting needs --force. A setting nothing reads (the heartbeat cadence, backoff, enabled and busy
+    settings, restart.auto_threshold, peers.pairing_code_length, llm.embedding.model_path) is refused as having no
+    effect, and the two smtp.insecureskipverify settings are refused as not stored in config.json. A local-scope setting
+    is accepted only over the unix socket. Every daemon.* leaf has a registry entry: a local one (daemon.ws_port,
+    daemon.log_level) is unix-socket only, a fleet one replicates and can be set and unset, risky ones need --force.
+    daemon.peer_port, daemon.walker_coalesce_window and daemon.walker_coalesce_max_window are refused as having no
+    effect (daemon.peer_port is ignored). The peer listener tries its persisted port first, then a bindable port in
+    THRUM_PEER_PORT_BASE..THRUM_PEER_PORT_LIMIT (default 9120-9139). Claims use <port>@<ip>.claim and ignore legacy
+    <port>.claim files. A live foreign claim blocks the same tuple or an overlapping wildcard or specific address on
+    the same port. The same owner can claim overlapping addresses if both binds succeed. THRUM_TS_PORT sets the
+    separate embedded Tailscale listener port. daemon.hlc_state.* is daemon-maintained clock state, refused as not configurable. Every daemon.* leaf except
+    daemon.single_agent_mode and daemon.sync.enabled needs a daemon restart to take effect. issues.op_log_enabled and
+    issues.activation_canary can be set as leaves and go through the same peer gate as the issues block (the CLI
+    rewrites the leaf to an issues block write); unset is refused.
+
+  thrum config set --fleet <key> <value>
+  thrum config unset --fleet <key>
+    fleet_settings is a top-level free-form map synced to full same-repo peers by the config sync (Free, no licence
+    gate). set --fleet writes only fleet_settings.<key>; the value is text, an integer or a JSON object. Needs a running
+    daemon (refused otherwise) and the local unix socket (not WebSocket). Prints how many same-repo full peers can carry
+    the value and warns at zero (a repo with no origin URL never syncs). Each key is stored as
+    {"d":"<daemon id>","ts":"<stamp>","v":<value>}; the newest stamp wins per key, so an offline box with an older value
+    never overwrites a newer one and different keys set on different boxes both survive. Limit: the same key set on two
+    boxes within one sync window keeps the newest stamp and loses the other value. unset --fleet writes a deletion
+    marker that never expires (d and ts, no v), also for a key never set, so a stale offline value cannot bring the key back; a
+    later set --fleet with a newer stamp replaces the marker. Refused: a key that matches a defined setting or typed
+    block (the error names the proper command), a near-miss of a defined key (did you mean), a secret-named key, and a
+    whole-map write of fleet_settings through the generic fleet setter. A fleet_settings value is never hot-reloaded into
+    any setting: consumers read it themselves. Older binaries: releases before config sync existed have none;
+    v0.11.0-rc.8 and v1.0.0 skip manifest paths they do not know and keep unknown top-level keys and _meta entries on save.
+
+  thrum config set tailscale.listen <true|false|on|off|""> --force   (machine-local, risky; local unix socket only)
+  thrum config set lan.listen <true|false|on|off|""> --force         (machine-local, risky; local unix socket only)
     Turn the Tailscale / LAN peer listener on or off. Both are OFF by default unless peers of that transport already
     exist (implicit on, so upgraded fleet boxes keep working); an explicit false wins over existing peers; "" clears
     the key to unset. Env THRUM_TS_LISTENER / THRUM_LAN_LISTENER override the config key. Restart the daemon for either
@@ -737,6 +1075,16 @@ All commands accept these flags:
     Show or switch the opt-in PreToolUse hook guard (off by default; per box).
     'off' needs a coordinator or a human. Emergency disable without the daemon:
     THRUM_HOOKLOG_GUARD=off, or "hook_guard": {"enabled": false} in .thrum/config.json.
+
+### Runtime API keys
+
+  Off by default. daemon.pass_runtime_api_keys=true in .thrum/config.json lets the daemon copy the variables a runtime
+  preset names in api_key_env (claude: ANTHROPIC_API_KEY, cursor: CURSOR_API_KEY; others none) from the daemon's own
+  environment into each launch. The value goes to tmux on stdin and is unset again by the launch script; the script
+  holds names only. A subscription agent given a key bills the API. A preset may set api_key_alias, the pane-side name
+  (claude: THRUM_CLAUDE_KEY, never ANTHROPIC_API_KEY, which makes Claude show its API-key dialog). When staged, claude's merged --settings also carries an inline
+  apiKeyHelper that prints the alias variable (no script file; an operator's own apiKeyHelper wins). Keyed Claude
+  launches work end to end only with the alias delivery, the helper and the opt-in all on. Read at daemon start.
 
 ### Account usage (quota-axi)
 
@@ -761,7 +1109,18 @@ All commands accept these flags:
   detected.
 
   Who is notified: the agents/users listed in permission_supervisors (step 1
-  below). The nudge is sent by the @supervisor_<project> pseudo-agent.
+  below), the box coordinator, and the daemon owner (the single users entry).
+  The nudge is sent by the @supervisor_<project> pseudo-agent. The owner is told
+  at once, never twice, unless permission_owner_copy (local, default true) is
+  false; another @user: entry is told after permission_human_delay (default 5m)
+  if the prompt is still visible, or at once when no named agent received it.
+
+  Email reply (Pro; the email bridge and email notify are Pro): with email
+  notify on, the nudge is also mailed to the @user: owner. Reply to that mail
+  with the reply word alone on the first non-empty line, above the quoted text:
+  approve (y, yes, a), deny (n, no, deny, d) or a digit 1-9 (option 2 also
+  works). Anything else on that line goes to the supervisor as an ordinary
+  message and does not resolve the prompt.
 
   How often: each monitored pane is checked every 10 seconds. When a prompt
   is found, the first nudge goes out immediately; if the prompt is still
@@ -772,17 +1131,18 @@ All commands accept these flags:
 
   One-time setup for a new repo (run by the repo's coordinator):
 
-  1. thrum config set permission_supervisors '["coordinator"]'
+  1. thrum config set permission_supervisors '["coordinator"]' --force
        Who receives permission-prompt nudges. Entries may be role names
        (fans out to every active agent with that role), @agent names
        (e.g. "@coordinator_1"), or @user: names (e.g. "@user:jane-doe";
-       forwarded to Telegram if the bridge is configured). A human-only
+       forwarded to Telegram if the bridge is configured, and mailed when
+       email notify is on (Pro)). A human-only
        list such as ["@user:jane-doe"] is valid; a coordinator entry is
        not required. thrum init writes ["@user:<name>"] (the init user's
        git user.name in slug form) by default, and writes nothing when
        user.name is unset. Default when the key is unset: ["coordinator"].
 
-  2. thrum config set project_name my-project        (optional)
+  2. thrum config set project_name my-project --force   (optional)
        Names the @supervisor_<project> pseudo-agent that sends the nudges.
        The pseudo-agent is registered at daemon boot, so run
        thrum daemon restart after changing project_name.
@@ -817,8 +1177,8 @@ All commands accept these flags:
   thrum tmux launch <name> [--runtime PRESET] [--model MODEL] [--effort EFFORT]
     Start an AI tool inside an existing tmux session. Default runtime: claude.
     PRESET: claude, opencode, codex, cursor, shell, etc.
-    --model: pin the runtime LLM model (e.g. haiku|sonnet|opus); overrides runtime_config model.
-    --effort: pin reasoning effort (low|medium|high|xhigh|max); overrides runtime_config effort.
+    --model: pin the runtime LLM model (a model name, passed as entered; see `thrum config list-role-models`); overrides runtime_config model.
+    --effort: pin reasoning effort (none|minimal|low|medium|high|xhigh|max); overrides runtime_config effort.
     This is where the model/effort pin actually resolves and gets rendered into
     the launched command — always pass --model/--effort here, not only to `create`.
 
@@ -831,20 +1191,6 @@ All commands accept these flags:
   thrum tmux kill <name>
     Tear down a tmux session and clear tmux_session from identity file.
 
-  thrum tmux send <name> [<text>] [--keys K1,K2,...]
-    Two modes. With <text>: send literal text plus a trailing Enter. With
-    --keys: deliver named tmux keys (Enter, Escape, Up, Down, Left, Right,
-    Tab, digits, ...) in order — the primitive for driving a modal/permission
-    prompt to a specific selection (e.g. picking "Allow always") without a
-    human attach. Keys are comma-separated or the flag repeated; bounded to 32
-    keys per call. Both modes route through the peer-routed tmux.send RPC, so
-    --keys works identically against a LOCAL or a REMOTE/peer session
-    (fleet-wide). This supersedes the retired local-only tmux-key primitive.
-    Examples:
-      thrum tmux send mysession "hello"
-      thrum tmux send mysession --keys Right,Tab,Enter
-      thrum tmux send mysession --keys Escape
-
   thrum tmux capture <name> [--lines N] [--format raw|annotated|json]
     Capture pane content from a tmux session. --ctx and --state return
     JSON observations instead; --daemon-id disambiguates a peer name.
@@ -854,8 +1200,9 @@ All commands accept these flags:
     and waits up to restart.graceful_timeout; timeout records no snapshot.
     Force skips the save request and creates no snapshot; an existing snapshot
     may still be used. Resume skips the Thrum snapshot phase and asks the same
-    pinned runtime to resume its vendor session. Resume refuses --force,
-    --runtime, and --model (RPC also refuses provider). Some ID discovery sends
+    pinned runtime to resume its vendor session. Resume refuses --force and
+    --runtime; it carries --model into the resumed launch (refused on runtimes
+    like opencode; RPC also refuses provider). Some ID discovery sends
     /exit and may close the current runtime process; Thrum resolves the worktree
     before discovery.
     Either non-resume flow replaces the tmux session; a snapshot is loaded by prime if present.
@@ -887,11 +1234,79 @@ All commands accept these flags:
     the session from --cwd/--runtime if absent, and notifies --parent via
     `thrum send` when the supervised session's agent_status reads stuck.
 
+### Sending Text or Keys to a Tmux Pane
+
+  thrum tmux send <target> "<text>"
+  thrum tmux send <target> --command restart_snapshot
+  thrum tmux send <target> --keys K1,K2,...
+
+    Choose exactly one mode. For managed agents, a text send normally types
+    and submits with Enter in one call. The named command requests the runtime's
+    registered restart snapshot command. Both use the agent queue and can wait
+    behind an active command. A bare local session receives text without Enter.
+    Follow with --keys Enter to submit.
+
+    Text exit status:
+      0  Delivered, accepted by the runtime, or queued behind an active command.
+      1  Error. For a managed agent, a single non-whitespace character sent
+         as text is refused with "no dialog present; key not sent" if the pane
+         check confirms no dialog. With a dialog present and an active or
+         queued command, the error starts with "queue busy; single-key answer
+         not deferred, key not sent".
+      3  HELD. Text was typed but Enter was withheld. Inspect the pane and
+         submit the staged text with --keys Enter if appropriate, or clear it.
+      4  VERDICT UNKNOWN if Enter may not have been sent, or UNCONFIRMED
+         if preset submit keys were sent but no runtime turn was observed.
+         Inspect the pane before retrying.
+
+    Answer a visible modal with --keys and the option displayed in the pane.
+    Examples:
+      thrum tmux send mysession --keys 1
+      thrum tmux send mysession --keys 2
+      thrum tmux send mysession --keys y
+      thrum tmux send mysession --keys n
+      thrum tmux send mysession --keys Escape
+      thrum tmux send mysession --keys Down,Enter
+      thrum tmux send mysession --keys Down --keys Enter
+
+    Use Escape to cancel a prompt with no No option. Keys bypass the command
+    queue, run in order with no implicit Enter, and are limited to 32 per call.
+    Use a local session or agent name, or peer-prefix:agent for a peer target:
+      thrum tmux send peer-prefix:agent --keys Enter
+    Peer key sends require the executing peer to grant can_send_keys.
+
+    The keys receipt identifies the resolved pane and executing daemon and
+    reports the keys in order and pane-change result when available. A pane change
+    confirms a repaint. Re-capture to verify the prompt's response.
+      Keys sent to s:0.0 on d_abc: Down, Enter (pane changed)
+    Keys exit status:
+      0  Keys sent. The pane changed, or the receipt reports
+         "not verified (capture failed)" or "not verified (remote daemon older)".
+      5  KEYS NOT CONFIRMED. Before and after captures were identical. An
+         expected no-op, such as Escape at an idle prompt, also exits 5.
+         Inspect the pane before retrying.
+      1  Error. If the target session is missing, no keys are sent. A failed
+         sequence may have sent some of its keys.
+
+    A paired Pro phone on daemon A can type into an agent pane owned by a peer
+    daemon B through tmux.send. The call is admitted only under
+    can_send_phone_input for the relayed phone. tmux.sendFixedKeys to a
+    peer-owned agent is admitted the same way and is not subject to the
+    one-key limit. When a relayed phone sends a lone digit while
+    no dialog is open, the refusal is typed (JSON-RPC -32602) with the text
+    "no dialog present; key not sent" and is safe to show to the phone.
+
 ### Tmux Command Queue (v0.8.0)
 
   thrum tmux queue <session> <command> [--timeout SECONDS] [--wait] [--silence FLOAT]
-    Submit a command to a tmux session's queue. Daemon dispatches FIFO when the
-    pane goes silent, detects completion via next silence event, captures output.
+    Submit a command to a tmux session's queue. The daemon dispatches commands in
+    FIFO order. A foreground job holds dispatch even past the 30s dispatch deadline
+    (until the foreground job exits or --timeout elapses), and also prevents
+    silence-based completion while it is still running. An idle nested shell,
+    REPL, or wrapper can also delay dispatch. When no foreground job is running,
+    the daemon sends when lifecycle authorization permits, retrying at the usual
+    interval while authorization is on hold. The daemon detects completion via the next silence event
+    and captures output.
     - --timeout: command timeout in seconds (default: 120)
     - --wait: block until the command reaches a terminal state; suppresses @system notification
     - --silence: silence threshold in seconds (server default: 5.0)
@@ -906,17 +1321,16 @@ All commands accept these flags:
 
 ### Worktree Management (v0.8.0)
 
-  thrum worktree create <name> [-b BRANCH] [--base REF | --from REF] [--detach] [--name <agent-name> --role ROLE --module MODULE] [--intent TEXT] [--runtime PRESET]
+  thrum worktree create <name> [-b BRANCH] [--base REF | --from REF] [--detach] [--name <agent-name> --role ROLE] [--module MODULE] [--intent TEXT] [--runtime PRESET]
     Create a git worktree with Thrum and Beads redirect wiring. Worktree path:
     `worktrees.base_path/<name>` (default: ~/.thrum/worktrees/<project>/<name>).
     - -b / --branch: branch name (default: feature/<name>)
     - --base / --from REF: ref to start from (default: main repo HEAD or merge_target); errors if it does not resolve, if --base and --from differ, or if -b names an existing branch at a different commit (the base would be ignored)
     - --detach: create detached HEAD worktree at --base/--from; cannot be combined with -b
-    - --name, --role, --module (all optional): if all three provided, creates a
-      real tmux session with the worktree as cwd and runs quickstart inside the
-      pane via SendKeys (PID-isolated, with daemon-side retry at 5s and CLI-side
-      pane capture at 12s). The session is kept — start the runtime later with
-      `thrum tmux launch <name>`. The CLI prints the next-step launch command.
+    - --name is optional (omitting it creates a worktree only without registering
+      an agent); --role is required with --name, and --module is optional. When
+      --name is given, creates the worktree, registers the agent, creates the
+      tmux session, and launches the runtime in one command.
     Sets up .thrum/redirect and .thrum/identities/ (if worktrees.thrum_enabled).
     Sets up .beads/redirect (if the main checkout has .beads/).
     v0.8.2: errors out if the resolved worktree path or worktrees.base_path is
@@ -926,9 +1340,16 @@ All commands accept these flags:
     Alias for `thrum worktree create`.
 
   thrum worktree teardown <name|path>
-    Retire the agent, kill its tmux session (a PATH kills only the sessions of
-    agents whose identities live in that worktree), salvage .thrum state and remove the
-    worktree (the agent row stays retired until `thrum agent delete`).
+    Retire the agent, salvage .thrum state, kill its tmux session (only once the
+    liveness check passes) and remove the worktree (the agent
+    row stays retired until `thrum agent delete`; the record and its salvage archive stay until the
+    14-day salvage retention expires, `agent delete` and `agent cleanup` refuse it until then, and after
+    that `agent delete` or `agent cleanup` removes the record). Refuses a LIVE worktree: a
+    process with its cwd or argv inside, a live tmux pane in any socket in the
+    default tmux socket directory, or a live agent-scratchpad owner; fail-closed
+    when liveness cannot be determined. Run `thrum tmux kill <session>` first and
+    verify it is gone. With --even-if-live, teardown proceeds despite liveness;
+    its best-effort tmux kill then ends a live agent. --force-unsafe alone does not.
     NAME matches a registered worktree only when its parent directory is the
     worktree root or the legacy ~/.thrum/worktrees/<project> root (two matches
     refuse and list paths).
@@ -946,20 +1367,6 @@ All commands accept these flags:
     by bare `git worktree add` instead of `thrum worktree create`, or `thrum
     init`). Non-destructive and idempotent — running it on an already-wired
     worktree succeeds silently.
-
-### Move an agent to a different worktree (same machine)
-
-  thrum agent rehome --name <agent-name> --to-daemon <own-daemon-id> --to-worktree <new-worktree-path> [--branch <branch>] [--reason "<text>"]
-    Rebinds an agent's home worktree on this machine. Run it on this box, from
-    the daemon that owns the agent. --branch and --reason are optional. --force
-    skips the confirmation prompt.
-    Get <own-daemon-id> from `thrum daemon status --json`, at `.identity.daemon_id`.
-    The field is omitted when identity is unavailable.
-    rehome changes the agent's registration only. It does not create the target
-    worktree, copy local files, or relocate session transcripts. Create the new
-    worktree first, with `thrum worktree create`.
-    To retire the old worktree, run `thrum worktree teardown <name|path>`. Do not
-    use raw `git worktree remove`.
 
 ### Monitor Jobs
 
@@ -1048,13 +1455,73 @@ All commands accept these flags:
   thrum tmux snapshot check
     Check if a recoverable restart snapshot exists. Exit 0 = yes, exit 1 = no.
 
+### Transcripts
+
+  thrum transcript search <query...> [--agent a,b | --worktree w,x | --all] [--all-daemons] [--runtime RT] [--in prose|code|tool-input|tool-error] [--since WHEN] [--until WHEN] [--by session] [--count] [--limit N]
+    Full-text search over agent transcripts. Pro. Defaults to your own agent; --all covers every agent on this
+    machine; --all-daemons covers all reachable daemons (a daemon listed as "not searched" was not covered).
+    `thrum transcript show` is local-only: open a remote hit by asking an agent on that machine. On a machine without Pro the daemon refuses with
+    "Transcript search requires a license: not entitled for this machine. Run 'thrum license activate' to enable it."
+    The query words are joined with spaces. Quote phrases, prefix a word with - to exclude it, use OR between
+    alternatives and word* for a stem prefix. Put -- before a query that starts with -.
+    A query takes at most 50 terms and needs at least one positive word.
+    With no scope flag the search covers your own agent. --agent (comma list of agent ids), --worktree (comma list)
+    and --all (every agent on this machine) are mutually exclusive.
+    --runtime: only this runtime (for example claude, codex).
+    --in prose|code|tool-input|tool-error: search only the selected block type.
+    --since / --until: 7d, 24h, RFC3339 or YYYY-MM-DD (UTC; --until with a date covers that whole day).
+    --by session: one hit per session.
+    --count: print match counts instead of hits (a broad --all search omits per-agent counts above 1000 matches).
+    --limit: maximum hits, default 5; 1-50, a higher value is clamped to 50.
+    Each hit prints as: agent · YYYY-MM-DD · runtime:session:seq · snippet
+    Pass runtime:session:seq to `thrum transcript show`. Output is capped at 8 KiB unless --json.
+    The footer reads "N of TOTAL" followed by the scope searched: "in agent <name> (use --all for every agent)" by
+    default, "in agent(s) ..." or "in worktree(s) ..." for those flags, "across all agents" for --all; "(output capped at 8 KiB)" follows when hits were dropped to fit. On a broad search
+    (below) TOTAL is exact up to 1000 matches and reads "1000+" above that; any other search prints an exact TOTAL.
+    "(partial: index catching up)" means the search index is still being built or is behind; results can be incomplete.
+    "(many matches: newest first; add words to rank by relevance)" means too many documents matched to rank by
+    relevance, so hits are ordered newest first instead.
+    A broad search (no agent, worktree or session scope, no --runtime/--since/--until, no --by session; in practice
+    --all) reads only the newest 1000 matching documents: the count is exact up to 1000 and reads "1000+" above that,
+    --count then prints "total 1000+" and the note "(per-agent counts are not available at this size; narrow the
+    search to see them)" instead of per-agent lines, and hits are ranked by relevance only when 1000 or fewer
+    documents match (newest first above that). Every other search (default own agent, --agent, --worktree, --runtime,
+    --since, --until, --by session) keeps exact counts and per-agent counts at any size and ranks by relevance up to
+    12,000 matching documents, newest first above that. No search reads past the 1000th match.
+    Errors are the daemon's own text, printed unchanged. Search is unavailable when transcripts.enabled is false.
+
+  thrum transcript show <runtime>:<session>:<seq> [--before N] [--after N] [--max-bytes N]
+    Show the entries around one transcript entry on this machine. Pro (same refusal text as search).
+    The id is the runtime:session:seq printed by `thrum transcript search`. The entry itself is marked with >.
+    --before / --after: entries around the anchor, 0-10, default 3 each (a higher value is clamped to 10).
+    --max-bytes: cap on the total entry text in bytes, 1-16000, default 4000 (a value below 1 is rejected;
+    a higher value is clamped to 16000).
+    "(truncated at max-bytes)" is printed when the cap cut the text. A session removed by retention prints
+    "session was pruned by retention; no transcript available".
+
+  thrum transcript reindex
+    Ask the local daemon to rebuild its transcript search index (var/transcript_index.db) from the transcript store.
+    Pro. The rebuild runs in the background; searches report "(partial: index catching up)" until it finishes.
+    The index is derived: it is not backed up, and restoring a transcripts backup deletes it so the next daemon
+    start rebuilds it.
+
 ### Memory
 
+  thrum memory write prepare --kind KIND --title TEXT --oneline TEXT [--short TEXT|--full TEXT] [--tag a] [--threshold F] [--limit N]
+  thrum memory write decide keep|enhance <id> --revision REV [--prep ID] [--request-id ID] [enhance: --tags-add a --full TEXT ...]
+  thrum memory write decide add --prep ID [--request-id ID]
+    Write advice for a NEW memory, embedding-only (no judge). prepare prints close existing memories
+    (id, revision, score), the comparison state (ready|partial|unavailable|disabled; anything but ready is
+    NOT a clean result) and the three decisions; decide records keep (creates nothing), enhance (explicit
+    patch checked against the revision, tags added never replaced) or add (always available). Decisions are
+    idempotent by --request-id. RPC memory.write.prepare | memory.write.decide (UNIX only). 'thrum memory
+    create' remains the direct write.
   thrum memory create --kind KIND --title TEXT --oneline TEXT [--short TEXT|--full TEXT] [--tag a] [--scope SCOPE] [...]
     Create a new memory record (structured: decisions, lessons, references, notes).
     --kind/--title/--oneline required. --oneline max 280 bytes (single line);
     --short max 4 KB; --full max 256 KB. Each of --short/--full accepts a literal
     string, @path (read from file), or - (stdin). There is no --body flag.
+    Tag 'personal' with --scope agent marks the agent's own memory: 'thrum prime' lists it in the agent's personal block. Add the tag to an existing memory with 'thrum memory edit <id> --add-tag personal'.
 
   thrum memory show <id>
     Show a single memory record by ID.
@@ -1092,7 +1559,23 @@ All commands accept these flags:
   thrum memory embed status | rebuild
     Inspect or rebuild the per-zoom embedding worker state. status shows queue
     depth + per-status/per-zoom counts; rebuild re-enqueues every active
-    memory at all zoom levels for embedding.
+    memory at all zoom levels for embedding. Thrum does not pull or host a
+    model: run your own Ollama or OpenAI-compatible endpoint and list it in
+    llm.embedding.providers.
+
+  thrum memory job get <job-id|operation-id|client-request-id>
+  thrum memory job wait <job-id|operation-id> --wait <duration>
+  thrum memory job cancel | pause | resume <job-id|operation-id>
+    Durable typed memory jobs (RPC memory.job.submit | get | lookup | wait |
+    cancel | pause | resume). get and wait only read state and never call a
+    model; get takes a job id, an operation id or a client request id (the
+    last two report durable, definite_absent, rolled_back or unresolved).
+    --wait takes a positive Go duration (30s, 5m, 2h; no day suffix, no
+    default, no maximum); expiry or Ctrl-C prints the state plus job and
+    operation IDs, exits 0 and leaves the job running - only an explicit
+    cancel cancels. Submit is hidden until the near kind is wired; after a
+    lost response run get on the request id, then re-run submit with
+    --request-id.
 
   thrum memory graph | diag
     Graph-substrate diagnostics for the memory layer; diag shows the drift
@@ -1101,15 +1584,6 @@ All commands accept these flags:
   Maintenance/one-shot subcommands (not for routine use): backfill-events,
   condense-section, migrate-from-bd, migrate-project-state [path],
   reproject, record-session, sync-section.
-
-### Embed (local embedding models)
-
-  Distinct from `thrum memory embed status | rebuild` above (worker state for
-  the memory RAG pipeline) — this is model download/caching.
-
-  thrum embed pull-model [--model bge-small-en-v1.5|jina-embeddings-v2-small-en] [--cache-dir PATH]
-    Pre-download and cache a local embedding model for provider: local.
-    Cached under <cacheDir>/thrum/embed-models/ (default: OS user cache dir).
 
 ### Issues (native task tracking)
 
@@ -1129,7 +1603,10 @@ All commands accept these flags:
     Update an existing issue.
 
   thrum issue delete
-    Delete (tombstone) an issue. Soft delete; no CLI restore in 0.11. Deleted issues still appear in issue show, issue list, and issue ready in 0.11 — the tombstone is not yet surfaced to those read paths.
+    Delete (tombstone) an issue. Soft delete; a deleted issue is hidden from issue show (not found), issue list, issue ready and issue history, and writes to it fail. Undo with `thrum issue restore`.
+
+  thrum issue restore
+    Restore a deleted (tombstoned) issue so it is visible and writable again. Restoring an issue that is not deleted is an error.
 
   thrum issue close
     Close an issue.
@@ -1143,6 +1620,9 @@ All commands accept these flags:
   thrum issue comment
     Add a comment to an issue.
 
+  thrum issue comments ID | history ID | reopen | epic status [ID] | label | assign ID AGENT | unassign ID AGENT | claim ID | release ID | search QUERY... | blocked | stats | tree ID | activation status|release
+    Additional native issue subcommands: list comments, attribution history, reopen closed issue, epic completion status, manage labels, assign/unassign/claim/release, full-text search, list blocked issues, aggregate stats, dependency/parent tree, and op-log canary activation.
+
 ### State (agent-local and fleet current-value entries)
 
   A state entry is keyed by (kind, scope) — both free-form strings, addressed
@@ -1154,19 +1634,11 @@ All commands accept these flags:
   (kind, scope) — there is no merge; the new value fully replaces the old one
   at that key.
 
-  GOTCHA — scope-string consistency: because scope is free-form, the SAME
-  logical entity can be written under two different scope strings (e.g.
-  `deploy_state:primary` vs `deploy_state:box:primary`) with no error and no
-  warning. This does not overwrite the other row — it creates a SECOND,
-  independent (kind, scope) entry. A freshness sweep or monitor reads one
-  SPECIFIC key; if you re-assert under a different scope string than the one
-  the reader uses, the reader keeps reading its own (now-stale) key and keeps
-  firing false-stale alerts even though you believe you just re-asserted the
-  row. Convention: use the plain entity name as the scope (`deploy_state:
-  primary`, not `deploy_state:box:primary`) — the setter and the reader/
-  monitor MUST use the identical scope key. If a freshness alert persists
-  after you re-assert, run `thrum state list --kind <kind>` and look for
-  duplicate/near-duplicate scopes naming the same entity.
+  Each entitled daemon maintains its own `deploy_state:<daemon-id>` row
+  automatically. Read it with `thrum state show deploy_state:<daemon-id>`.
+  For other fleet rows, write from a by-effect measurement and use the same
+  scope key in the writer, reader, and monitor. Distinct scope strings create
+  independent entries even when they refer to the same entity.
 
   thrum state set --kind KIND --scope SCOPE (--value JSON | --stdin | --value-file PATH) [--as-of TIME] [--method by_effect|asserted|relayed] [--from-message] [--verify-cmd CMD] [--freshness-owner AGENT]
     Upsert a state entry (creates or overwrites). The value comes from exactly
@@ -1189,7 +1661,7 @@ All commands accept these flags:
     STALE entry inline (past its kind's registered threshold, read live from
     `state describe` — never hardcoded) and, unless --quiet, emits a hint with
     the stale count. Use `--kind KIND` to spot duplicate/near-duplicate scope
-    strings for the same entity (see the scope-consistency gotcha above).
+    strings for the same entity.
 
   thrum state delete <kind>:<scope>
     Delete a state entry outright. On a fleet kind this writes a tombstone
@@ -1223,9 +1695,13 @@ All commands accept these flags:
     assigned_by, its refs become refs (the message ID is then discarded, no
     stored link). --ref attaches a backlog reference (e.g. bead:thrum-abc12).
 
-  thrum queue list [--status STATUS] [--agent AGENT_ID]
+  thrum queue list [--status STATUS] [--agent AGENT_ID] [--assigned AGENT_ID]
     List bundles in your queue, or another agent's with --agent (read is open to
     anyone). --status filters by pending / in_progress / blocked / done.
+    --assigned keeps only bundles assigned to that agent. A bundle with an
+    assigner shows "by: @name" (JSON key assigned_by, omitted when empty). Rows
+    show assignees ("-> a, b") or "unassigned"; a stderr hint flags in_progress
+    bundles with no assignee.
 
   thrum queue show BUNDLE_ID [--agent AGENT_ID]
     Show full detail (including embedded items) for one bundle.
@@ -1249,6 +1725,14 @@ All commands accept these flags:
     only - it does NOT write the named agent's queue and does not hand the work
     off.
 
+  thrum queue unassign BUNDLE_ID AGENT_ID [AGENT_ID ...]
+    Remove agent IDs from a bundle's assigned_to. Removing an agent that is not
+    assigned is a no-op (reported as "<agent> not assigned"). Prints the
+    remaining assignees or "unassigned".
+
+  thrum queue update BUNDLE_ID | wait BUNDLE_ID | ready BUNDLE_ID | note BUNDLE_ID | export | import
+    Partially update a bundle, mark waiting/ready, append a dated progress note, or export/import queue bundles as JSONL.
+
   thrum queue item add BUNDLE_ID --title "..." [--from-message MSG_ID] [--ref TYPE:VALUE ...] [--priority N]
     Add one embedded item to an existing bundle.
 
@@ -1260,6 +1744,39 @@ All commands accept these flags:
     Item-level status transitions (start / done clear the item's block_reason,
     same rule as the bundle level). Items have no drop and no rename; removal
     only ever happens at the bundle level via `thrum queue drop`.
+
+### Identity Migration
+
+Offline verbs that migrate the agent identity form of one repo. Run each with
+the daemon stopped unless noted; exit 0 is pass, 1 is refused or failed.
+
+  thrum identity-migrate drain-check [--stopped] [--map FILE] [--dead DAEMON_ID]...
+    Check that no sync work is pending (PASS or FAIL). --stopped checks a stopped daemon's store.
+
+  thrum identity-migrate backup
+    Write a verified backup folder under .thrum/var/identity-migration/. No flags.
+
+  thrum identity-migrate export --out FILE [--live] [--map FILE] [--dead DAEMON_ID]...
+    Write this daemon's agent list to --out (outside .thrum). --live reads without any write.
+
+  thrum identity-migrate merge [--folder DIR] --round N --migrating DAEMON_ID... [--previous FILE] [--dead DAEMON_ID]... [--preview]
+    Build the map of one migration round from the agent lists. Opens no store.
+
+  thrum identity-migrate compare-ids --map FILE [--previous FILE] A.ids B.ids [C.ids ...]
+    Compare the IDs two or more daemons would store. Opens no store.
+
+  thrum identity-migrate dry-run --map FILE [--ids-out FILE]
+    Print what the migration would rewrite; changes nothing.
+
+  thrum identity-migrate apply --map FILE --map-hash HASH
+    Run the migration on the stopped, drained store after a verified backup. --map-hash is the sha256 hex of the map file.
+    Not resumed: undo is a restore from the backup folder.
+
+  thrum identity-migrate verify
+    Check that no bare local agent ID is left in the migrated store and that row counts and message IDs match the backup. No flags; writes no file; may run with a daemon up (the backup comparison is then skipped).
+
+  thrum identity-migrate complete
+    Write the complete marker on a stopped store whose verify passes. No flags.
 
 ### Backup
 
@@ -1326,6 +1843,19 @@ All commands accept these flags:
   thrum telegram pair
     Pair your Telegram account with the bridge.
 
+  thrum telegram pending <action>
+    Resolve blocked owner-DM deliveries.
+
+### Dashboard
+
+  thrum dashboard set | show | get <widget-id> | update <widget-id> | delete <widget-id> | clear | results
+    Manage your agent's Dashboard tab document: post/update widgets, inspect markdown outline or widget JSON, delete/clear (preview then --force), and list action-pick answers.
+
+### Menu-Bar App
+
+  thrum app [status | install-agent]
+    Thrum menu-bar app (resident GUI). `status` prints headless daemon/agent status; `install-agent` installs and loads the macOS LaunchAgent.
+
 ### Job (scheduled-agent lifecycle)
 
   thrum job list
@@ -1353,7 +1883,10 @@ All commands accept these flags:
   thrum license
     Manage the Thrum license on this machine (activate / deactivate / status /
     oss-register subcommands; see `thrum license --help` for the current
-    subcommand list). Nothing is sent without a yes; the daemon and its timers
+    subcommand list). `thrum license deactivate` releases this machine's slot
+    and removes the local license credential. The install count at the EULA prompt (see Licence
+    Acceptance) is separate from registration. For registration, nothing is sent
+    without a yes; the daemon and its timers
     never send repository information. Interactive `thrum init` on an unlicensed
     machine asks [o] open source / [p] Pro / Enter Free. o registers this repo
     (git origin URL, repo ID, latest commit to my.thrum.team) after activation;
@@ -1364,22 +1897,87 @@ All commands accept these flags:
     The question is not asked with --no-daemon, --non-interactive, --quiet or a
     non-terminal stdin. `thrum daemon start` asks nothing. `thrum license
     activate --repo-origin/--repo-id` explicitly sends that origin/ID when
-    activation starts.
+    activation starts. `thrum license status` (and `--json`) shows a
+    `registration_record` section: exactly what this machine sent when
+    activation started (machine_id, machine_class, and repo_origin, repo_id or
+    provider_hint when set), kept in the license directory. State is `sent`,
+    `none` (nothing has been sent; a machine activated and then deactivated
+    before records were kept also shows `none`), `unrecorded` (there is no saved
+    copy of the activation request: older activations did not keep one, or the saved copy
+    was lost; the license is unaffected) or `unreadable`. When a refresh credential is stored
+    the section shows the placeholder `(stored, not shown)`; the credential and token are never
+    printed. `--json` also carries `repo_capabilities`: the licensable
+    capabilities granted for the current checkout's repository, computed the way
+    the write gates compute them, so a per-repository grant shows there and not in
+    `capabilities` (machine grants only). It prints no repository id.
 
 ### Free vs Pro
 
   Free: Terminal view.
   Pro: Terminal input, Conversation view, Memory Substrate, Peer Advanced
   Sharing, State Write, Queue Write, Dashboard Write, Email Bridge, Email
-  Notify, Vault.
+  Notify, Vault, Transcript Search, Agent web controls, Role bundles, Agent
+  permissions, Skill editing, Subagent model overrides, Autonomy customization,
+  Autonomy watcher.
   A scoped OSS grant for a repository includes all Pro features, for that
   repository only; the web UI checks the daemon's own repository.
+  Transcript search: the transcript.search RPC needs Pro on the machine that
+  owns the transcripts; Free and peer-routed callers to an unentitled owner get
+  "Transcript search requires a license: not entitled for this machine. Run 'thrum license activate' to enable it." The health
+  entitlements map has a transcript.search key, and `thrum license status`
+  lists the capability.
+  Pro commands: `thrum transcript search`, `thrum transcript show`, `thrum
+  transcript threads`, and `thrum transcript reindex` are refused with that text
+  on a Free machine. The transcript.search, show, threads, reindex, status,
+  window, subscribe, subagent, sessions and backfill RPCs are gated (unix,
+  WebSocket and peer path); transcript.unsubscribe and
+  transcript.relay_event stay open. On Free no new transcript content is captured; the stores are still created and kept. In the web UI the Search page and the per-agent
+  "Search this conversation" box in the Conversation tab need the capability;
+  on Free the Search page shows "Transcript search is a Pro feature.".
+  Message search is the same capability: `thrum message search`, and --query
+  (--match, --grep) on `thrum inbox` and `thrum message list`, are refused with
+  that text on a Free machine, and so is the message.list RPC when its query is
+  non-empty. Search always goes through the daemon: `thrum inbox --local
+  --query`, and `thrum inbox --query` when the daemon is down, fail with
+  "daemon not running; search needs the daemon (Pro)". Listing messages without
+  a query stays free, including `thrum inbox --local`.
+  Agent web controls: the capability agent.web_controls ("Agent controls in the web UI") gates Sleep, plus Wake and Start
+  of an agent that has run (agent page and Agents grid card), Kill and Resume (agent page), Relaunch (Agents grid card
+  of an identity-only agent), and the Dormant section of the Agents grid. On Free they render disabled with a "Pro"
+  badge and "<Control> is a Pro feature."; New agent (including a plain terminal), Promote to active, Move to
+  warm-hold and Open UI are Free, and so are Wake and Start of an agent that has never run (the daemon decides, from
+  the agent's unconsumed first-boot seed; the button shows only when agent.list returns never_run true). The CLI and
+  the coordinator wake, sleep, kill and start agents on Free, except `thrum agent resume`, which is Pro. agent.dormant and
+  agent.resume (the pair it calls) are gated on every transport;
+  agent.sleep, tmux.kill, agent.model_change and agent.model_change_status are gated only for web UI WebSocket callers with no peer identity; agent.wake is gated
+  for them unless the target agent has never run; agent.provision is gated for them only for an existing-mode
+  relaunch (a new agent or plain terminal passes); the CLI, peer and in-process callers are unchanged;
+  agent.set-phase is not gated. From the web UI, typing
+  and fixed keys into a terminal (tmux.send, tmux.sendFixedKeys) need terminal.send_keys, for local and peer-owned
+  agents; tmux.key, tmux.queue and tmux restart are not reachable from the web and the CLI stays free; scrolling is free. A machine with no licence gets
+  "Agent controls in the web UI requires a license: not entitled for this machine. Run 'thrum license activate' to
+  enable it."; an expired or unreadable licence names that cause instead. The health entitlements map has an
+  agent.web_controls key, and `thrum license status` lists the capability.
   Email: sending mail and changing email settings need Pro; reading email
   settings and status is Free. The email bridge starts only on a licensed
   machine. Vault: every `thrum vault` subcommand needs Pro. Telegram is Free.
-  In the web UI, the State, Dashboard, Queue and Memory tabs show on Free only
-  when they hold data (Memory: any memory at all). The CLI and agent messaging
-  are not gated by tier.
+  In the web UI, the State, Dashboard, Queue and Memory tabs follow state.write, dashboard.write, queue.write and
+  memory.substrate and show on Free only when they hold data (Memory: any memory at all). The Conversation tab follows
+  transcript.search; the sidebar Search entry and the Messages-tab filter are Pro; the Queue "Edit bundle" form is
+  disabled with a Pro badge (Drop stays enabled) and the queue assignee display is hidden on Free.
+  Queue assignees: the names a bundle is assigned to and `thrum queue list --assigned` need Pro (queue.write); on Free
+  the assigned/unassigned word and stale marker still show, and `thrum queue unassign` stays free (removal only).
+  Settings keys: `thrum config set` and `unset` refuse email.* (email.bridge), email_notify.* (email.notify) and
+  transcripts.enabled, transcripts.active_window and transcripts.bootstrap_on_boot (transcript.search) on a Free
+  machine with the Pro text, leaving the stored value unchanged. Reads stay free, and transcripts.retention_fence,
+  retention_max_age and retention_max_bytes stay Free because they only remove data. With the daemon down the CLI
+  writes the setting ungated, and a synced fleet email.* value is accepted on Free; the feature itself stays Pro.
+  Licence grace: a failed refresh reads the cached token read-only and warns (log, coordinator, owner, licence
+  settings panel) when grace begins, daily, within 2 days of expiry and at expiry; a trial gets the first warning
+  first. The agent preamble is identical on every tier. An idle email bridge or notifier on Free re-checks the
+  licence every 60 seconds and starts without a restart.
+  A tier only allows or refuses an action; it never changes schema, files or data, and Pro to Free to Pro loses
+  nothing. Apart from the Pro commands above, the CLI and agent messaging are not gated by tier.
 
 ### Profile
 
@@ -1390,7 +1988,7 @@ All commands accept these flags:
 ### Provider
 
   thrum provider list
-    List available provider templates.
+    List provider template catalog entries. Standard remote sandbox provisioning currently supports Docker only.
 
   thrum provider show <name>
     Print a provider template's YAML.
@@ -1403,8 +2001,15 @@ All commands accept these flags:
 
 ### Provision
 
-  thrum provision <ssh-host>
-    Provision a remote host as a Thrum agent over SSH.
+  thrum provision <ssh-alias> --repo <url> --label <label> [--relationship <rel>] [--criticality <tier>]
+    Provision a remote host as a child Thrum daemon over SSH.
+
+  thrum provision --provider <name> [provider flags] [--relationship <rel>] [--criticality <tier>]
+    Provision a provider-backed remote instance (Docker supported today; example:
+    thrum provision --provider docker --image <image>).
+
+  thrum provision down <id>
+    Tear down a provisioned remote instance.
 
   thrum tunnel <ssh-alias> --label <label> --remote-path <path> [--runtime <name> | --cli-only] [--role <role>] [--module <module>] [--worktrees-root <dir>] [--stealth] [--name <peer-name>]
     Pair with a remote Thrum daemon through an ssh config alias (key login only; MFA hosts are not supported yet)
@@ -1413,8 +2018,8 @@ All commands accept these flags:
     checkout and is never cloned. thrum is installed there from the local pro bundle when missing (GitHub release
     fallback), an uninitialised path is initialised non-interactively (the init flags --runtime, --role, --module,
     --worktrees-root, --stealth are forwarded only when given; --cli-only means init --runtime cli-only), and a
-    stopped daemon is started. The EULA is accepted over the SSH path: every remote thrum command runs with
-    THRUM_ACCEPT_EULA set to the EULA version bundled in the local binary.
+    stopped daemon is started. The tunnel forwards the local bundled EULA version as THRUM_ACCEPT_EULA
+    to remote commands only when the local thrum holds a valid stored acceptance. On the remote this accepts the EULA and the Terms of Service, so a device that has only a EULA record makes the remote record both.
 
 ### Quarantine
 
@@ -1438,13 +2043,13 @@ All commands accept these flags:
 
 ### Sandbox
 
-  thrum sandbox [--remote]
-    Provision an ephemeral sandbox (local harness by default, or a remote
-    provider-backed instance with --remote).
+  thrum sandbox
+    Local ephemeral sandbox harness guidance.
+    Provider-backed remote instances live under `thrum provision --provider ...`.
 
-  thrum sandbox-down [--remote]
-    Tear down a sandbox (local harness by default, or a remote provider-backed
-    instance with --remote).
+  thrum sandbox-down
+    Local ephemeral sandbox teardown guidance.
+    Provider-backed instance teardown lives under `thrum provision down <id>`.
 
 ### Statusline
 
@@ -1454,6 +2059,11 @@ All commands accept these flags:
     fallback if none is given).
 
 ### Storage Maintenance
+
+  thrum storage cleanup-lock-sidecars
+    Commit removal of tracked a-sync lock entries while preserving local lock files.
+    Invoke explicitly during a quiescent window with sidecar ignore rules installed.
+    On receivers, commit the local cleanup first, strictly fetch the published commit, then align with a mixed reset.
 
   thrum storage purge-weed [--repo <path>]... [--dry-run] [--json]
     One-time cleanup after the SeaweedFS removal. Stops leftover weed
@@ -1594,6 +2204,27 @@ All commands accept these flags:
   thrum hooklog capture
     Read one PreToolUse/PostToolUse hook payload from stdin and append it to
     the hook audit log. Captures every tool call, not just thrum invocations.
+    It skips a runtime's own internal bookkeeping tool calls (currently Muse's
+    submit_reminder_decision) and logs nothing for them.
+    It accepts tool_result as an alias of tool_response (GitHub Copilot's name)
+    when tool_response is absent or null. A PreToolUse/PostToolUse payload with
+    no tool_use_id (Copilot sends none) is recorded with pre_post_unlinked true:
+    its Pre and Post are never paired, and hooklog detect counts it only in
+    unparsable_skipped.
+    For such a payload a write failure or a recovered panic exits 0 with a stderr
+    line, because Copilot denies the tool call on any non-zero PreToolUse exit;
+    with a tool_use_id they exit 4 (write failure) and 5 (panic).
+    Copilot only: when the agent's .thrum is a redirect into a main repo, thrum's
+    Copilot launch adds --add-dir <main repo>/.thrum. If that repo's
+    .claude/settings.json also wires `thrum hooklog capture`, each Pre and each
+    Post logs two rows: one with cwd the worktree and a second with cwd
+    <main>/.thrum. Without that --add-dir, or without hooklog hooks in that
+    repo's settings, each Pre and each Post logs one row (measured on 1.0.105; that
+    Copilot runs the hooks of the repo containing an --add-dir directory is
+    inferred).
+    Muse Code only (measured on 1.4.14, rc.5): a failed shell call logs a
+    PreToolUse row and no PostToolUse row, so it appears as an unpaired Pre;
+    Codex and Cursor log the PostToolUse with the error.
 
   thrum hooklog detect
     Report PreToolUse/PostToolUse correlation orphans found in the hook audit log.
@@ -1625,6 +2256,11 @@ All commands accept these flags:
   from the project to run and restart the daemon as your user’s launchd agent.
   A daemon started from a terminal or agent pane inherits that terminal’s Local Network permission and can lose LAN peers; do not use the old cron script.
   Check `launchctl list | grep com.leonletto.thrum.daemon` for the per-repo job and PID, run `thrum daemon status`, and confirm peers reconnect.
+  On Linux with systemd, `thrum daemon systemd install` writes the user unit `thrum-daemon.service` and enables it
+  (`daemon systemd uninstall` removes it). The unit runs `daemon run` with `THRUM_LOAD_DOTENV=1`, which loads the whole `<repo>/.env`.
+  On Linux, daemon systemd install/uninstall accepts --scoped for a project user unit.
+  daemon systemd unit-name /absolute/project prints the canonical project's unit name.
+  --replace applies only to the legacy singleton.
 
   thrum daemon start [--no-git-sync]
     Start daemon in background. --no-git-sync disables remote git sync
@@ -1639,6 +2275,7 @@ All commands accept these flags:
     Show daemon running state, PID, uptime, version.
     Prints one git-sync line: "Git sync: not used (network sync)" or "Git sync (a-sync): ON — pushing to origin/a-sync (last push <t> / last error <e>)" (never/none when unset); it is the daemon's boot-resolved gate, not config.
     Shows Identity block: daemon_id, repo_name, hostname, repo_path, git_origin_url, init_at.
+    Prints a last "Install ID: m_..." line (install_id in --json) only when this machine has an install ID.
 
   thrum daemon restart
     Stop and restart daemon.
@@ -1673,7 +2310,7 @@ All commands accept these flags:
   cd <worktree-path>   # path printed by worktree create ("Worktree created at <path>")
   thrum quickstart --name <agent-name> --role implementer --module auth --intent "Building auth flow"
 
-Quickstart must run inside the agent's worktree: the main repo refuses new-agent binds.
+Quickstart must run inside the agent's worktree: the main repo refuses new-agent binds, and `thrum tmux start` refuses there unless an agent is registered.
 
 ### Send a message to a teammate
 
@@ -1702,7 +2339,7 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
 
   thrum team
 
-### Check if an agent is online
+### Verify an agent's process is running
 
   thrum ping @reviewer
 
@@ -1728,9 +2365,9 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   thrum peer join --type tailscale --peercode alice:100.64.1.5:44123:7392168401234567
   # Both daemons now route messages bidirectionally
 
-  # Configure proxy agents so remote agents are addressable locally
-  thrum peer configure alice add-agent planner
-  echo 'Ready for review' | thrum send --to @alice:planner -
+  # Read the agent's address from the roster (here the daemon handle is alice)
+  thrum team
+  thrum send --to @planner@alice --body-file message.md
 
 ### Launch agents in tmux sessions (v0.7.1+)
 
@@ -1765,7 +2402,7 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
 
   The orchestrator role executes plans epic-by-epic with review gates. It creates
   worktrees, launches implementers, dispatches tasks via tmux queue, manages
-  agent lifecycle, and hands back a merge report. See the `thrum:orchestrate`
+  agent lifecycle, and hands back a merge report. See the `thrum-orchestrate`
   skill for the full playbook.
 
   # Configure worktrees base path (affects `thrum worktree create`)
@@ -1773,10 +2410,29 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   #   "worktrees": { "base_path": "/abs/path/to/worktrees", "beads_enabled": true, "thrum_enabled": true }
   #   "orchestration": { "merge_target": "main", "default_autonomy": "end_only" }
 
+  # Issue tracker per project: top-level "tracker" key, "beads" or "native" (thrum issue); fleet-synced.
+  #   thrum config set tracker native          # or beads; "" clears. Always stamps _meta, even for an equal value.
+  #   Absent key resolves to beads when worktrees.beads_enabled is true, a .beads/ directory exists in the
+  #   project root, or bd is on PATH (bd is looked up, never run); otherwise native. beads_enabled false is no signal.
+  #   An explicit value wins and no evidence is checked. Issues do not move between trackers.
+  #   thrum init --tracker X writes X stamped; non-interactive init with no evidence writes native unstamped.
+  #   Native (Free) also keeps a managed block of tracker commands between <!-- BEGIN THRUM TRACKER v1 --> and
+  #   <!-- END THRUM TRACKER --> in AGENTS.md in the main checkout (created if absent). Only an explicit tracker
+  #   value adds or removes it: thrum init and `thrum config set tracker native` write it, `thrum config set tracker
+  #   beads` removes it, clearing the key leaves it. Only the box where the operator ran `config set tracker` edits
+  #   the file; the daemon and a value arriving by sync never do, other boxes get the block through git. CLAUDE.md
+  #   points to AGENTS.md with an `@AGENTS.md` line: created holding only that line, appended when CLAUDE.md has other
+  #   content, left alone when the line is present. Commit the change (`git add AGENTS.md CLAUDE.md && git commit`)
+  #   so every clone and worktree gets it by checkout; `thrum prime` warns until you do. A block with a newer
+  #   version stamp is left alone; a block whose text was edited by hand is refused (the diff is shown): fix or
+  #   delete it by hand. A block an older thrum wrote into CLAUDE.md is removed too. Running agents must re-prime
+  #   (`thrum prime`) to read the change.
+
 ### Recover context
 
   thrum state set --kind personal_state --scope <scope> --value '<json>'   # Personal state
   thrum queue list                                                          # Committed work
+  thrum queue list --assigned <agent>                                       # Bundles assigned to an agent
   thrum prime                  # Restart snapshot and session state, delivered at session start
 
 ## Key Concepts
@@ -1853,8 +2509,9 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   THRUM_HOME          Pin repo path for all commands (set by thrum-startup.sh)
   THRUM_AGENT_ID      Pin caller identity for daemon RPC
   THRUM_SOCKET        Unix socket path override
+  THRUM_RUNTIME_CATALOG_DIR  Directory the daemon installs and reads the runtime model catalog from (default ~/.thrum/runtime-catalog). Must be an absolute path; a relative value is ignored and the default is used.
   THRUM_TS_AUTHKEY    Tailscale auth key for peering (must be in the DAEMON's env via .thrum/.env; 'thrum daemon restart' does not re-source .env)
-  THRUM_TS_PORT       Tailscale listener port (default: auto). Setting it alone does not start the Tailscale listener; it also needs tailscale.listen=true, THRUM_TS_LISTENER=true, or an existing tailscale peer.
+  THRUM_TS_PORT       Embedded (tsnet) listener port (default: auto). Setting it alone does not start the listener; it also needs tailscale.listen=true, THRUM_TS_LISTENER=true, or an existing Tailscale peer. Host mode is the default and reuses the saved claimed port across restarts when available; the claim range defaults to 9120–9139.
   THRUM_TS_HOSTNAME   tsnet hostname override (tsnet mode only)
   THRUM_TS_STATE_DIR  tsnet state directory (tsnet mode only)
   THRUM_PEER_LISTEN_IP  Pin the advertised Tailscale host-IP (100.64.0.0/10) on multi-tailnet hosts; must be a local CGNAT IP (alias: THRUM_TS_LISTEN_IP). Validate with 'thrum daemon status' + 'tailscale status'; preflight with 'nc -z <ip> <port>' from the joiner.
@@ -1864,16 +2521,84 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   THRUM_TS_MODE       Tailscale mode: host (default, binds host IP) or embedded (tsnet virtual interface; state in var/tsnet). Overrides config.json tailscale.mode (precedence: env > config > host). Dev, sandbox and lab daemons default to embedded so they bind no tailnet-reachable listener; export THRUM_TS_MODE=host before launching to opt in. THRUM_TS_ENABLED is deprecated and ignored — Tailscale auto-starts when peers are configured (THRUM_TS_ENABLED previously logged a deprecation warning only).
   THRUM_NO_HINTS=1    Suppress CLI hints (Shape B stderr trailers). Truthy: any non-empty value except "0" or "false". Also suppressed by --quiet and --json.
   THRUM_NO_REMINDERS=1   Suppress reinforcement (reminder) CLI hints only — kind=reinforcement — from BOTH stderr and JSON. Detection hints still fire. Truthy: any non-empty value except 0 or false.
-  THRUM_ACCEPT_EULA=<version>  Accept the bundled end-user licence (EULA) without a prompt. Must equal the bundled version exactly (the version the licence notice prints); 1, yes, true or any other value does not count. Required for non-interactive runs (CI, scripts, agents, daemon services) before any command except help, version and completion will run. The EULA is also shown on the first interactive run; typing yes accepts it. Acceptance is recorded locally, once per bundled text, in ~/.thrum/license/eula-acceptance-<version>-<sha12>.json (a new version adds a file and leaves the old one; a corrupt record at the exact path is moved aside to a sibling `<name>.invalid-*` file, never overwritten). A matching THRUM_ACCEPT_EULA is accepted even where HOME is unset; the record is then kept only if the store can be written. Agent panes, monitor jobs and scheduled commands the daemon starts receive THRUM_ACCEPT_EULA and THRUM_LICENSE_DIR, so they find the same record. The gate makes no network call.
+  DO_NOT_TRACK=1      Never send the one-time install count (see Licence Acceptance). Any non-empty value except "0" turns it off; set it before you accept the EULA.
+  THRUM_NO_INSTALL_PING=1   Same as DO_NOT_TRACK: never send the one-time install count. Any non-empty value except "0" turns it off; set it before you accept the EULA.
+  THRUM_ACCEPT_EULA=<value>  After reading the EULA and the Terms of Service, set this to 1, yes or y (case-insensitive), or a three-part EULA version number. Each of these values accepts the EULA and the Terms of Service without a prompt, even if HOME is unset. Thrum records acceptance when the store is writable. Other values fall back to stored acceptance or the terminal prompt. Agent panes, monitor jobs and scheduled commands inherit THRUM_ACCEPT_EULA and THRUM_LICENSE_DIR. The acceptance check makes no network call. This variable skips the one-time install count described under Licence Acceptance.
 
 ## Licence Acceptance
 
-  The first run of any thrum command (except help, version and completion) checks
-  the acceptance record for the bundled EULA version. Without a matching record,
-  an interactive terminal shows the title, version, sha256, URL and a one-line
-  summary, and asks you to type yes. A non-interactive run exits with
-  "thrum: EULA not accepted" and prints the URL and the exact variable to set. A new
-  EULA version, or a changed sha256 for the same version, asks again.
+  Commands such as thrum init and thrum daemon start check for stored acceptance.
+  With no valid record, type yes at the terminal prompt or set THRUM_ACCEPT_EULA
+  as described above. The prompt asks once for
+  the bundled agreements and links to the Privacy Policy for reference.
+  Without acceptance or a terminal, thrum refuses and prints the agreement links.
+
+  The per-user acceptance store has one record per accepted agreement and can
+  be configured with THRUM_LICENSE_DIR. A valid record for either agreement carries
+  forward across updates, regardless of version. Installing an update means you accept the agreements it bundles.
+  A first assent records the bundled agreements with the same timestamp and keeps existing records.
+
+  Install count. When you accept the bundled agreements by typing yes at the prompt on a machine
+  that has never been activated, thrum can send the licence server at my.thrum.team
+  one request, once: the install ID (a random ID generated on the device, the same
+  one activation uses), the thrum version and the OS name (linux or darwin). It
+  sends no account, machine name, repository information or content of yours. The
+  time zone is read locally to choose between a notice and a question, and is never
+  sent. A failed attempt is silent and does not affect thrum. In a time zone from
+  the built-in list of United States zones, thrum prints a notice before the prompt
+  and sends after your yes. Anywhere else, or if the zone cannot be read, thrum asks
+  "Send this? [y/N]" after the EULA; the default is No, only y or yes sends, and No
+  sends nothing and creates no install ID. The EULA says the data is kept for 30
+  days and is then deleted unless, within those days, the device holds a paid,
+  complimentary or open-source Subscription (a free trial does not count), in which
+  case the record is linked to the account; after that it keeps only totals by week,
+  version and operating system, with no identifier. If you object and give it the ID,
+  the EULA says the record is deleted permanently and may remain in backups for up to
+  seventy (70) days. Your IP address is necessarily disclosed when the request is made.
+
+  The count is not sent when DO_NOT_TRACK=1 or THRUM_NO_INSTALL_PING=1 is set (set
+  it before you accept; any non-empty value other than 0 counts), for scripted
+  installs that accept with THRUM_ACCEPT_EULA, or on a machine that has held a
+  licence.
+
+  The decision is kept once per machine in install-ping.json in the licence
+  directory (~/.thrum/license/, or THRUM_LICENSE_DIR), with the value sent or
+  declined. Once that file exists, a later EULA version does not ask or send again.
+  Nothing is written when the question is interrupted (Ctrl-C, end of input) or when
+  a suppression applies, so a later acceptance can still ask or send.
+
+  Find and delete: `thrum daemon status` prints an "Install ID: m_..." line (field
+  install_id with --json) when the ID exists. Enter it at my.thrum.team/install-count,
+  or follow the contact in the EULA, to ask for the record to be deleted (the EULA
+  wording is above). Declining, or setting an off switch, creates no ID, so there is
+  nothing to find.
+
+## Private Origin That Cannot Be Probed (ssh-only)
+
+  At boot the daemon probes an anonymous HTTPS URL derived from origin. When the
+  probe cannot answer (for example an ssh-only bare repo) the result is
+  undetectable and the daemon stays local-only. public_exposure_override only
+  relaxes a public result, never an undetectable one.
+
+  To enable a-sync for an origin known to be private, declare it in
+  .thrum/config.json under daemon.sync:
+    { "daemon": { "sync": { "detected_visibility": "private",
+                            "detected_remote": "<canonical origin>" } } }
+  Canonical origin: host lowercased; userinfo, port, trailing "/" and ".git"
+  dropped (ssh://git@myhost:2222/srv/r/thrum.git -> myhost/srv/r/thrum).
+  The Mode: line on stderr at daemon start and the a-sync.exposure log reason name
+  it. An scp-like origin (host:path) whose host is an ~/.ssh/config Host alias is
+  resolved to that alias's HostName first; ssh:// origins and unmatched hosts are
+  used literally.
+  Command, in order: (1) boot the daemon once so it writes detected_remote,
+  (2) run, (3) restart the daemon; before step 1 edit the JSON directly:
+    thrum config set daemon.sync.detected_visibility private --force
+  The declaration is bound to that canonical origin; if origin changes it no
+  longer matches and the gate fails closed. A determinate public probe result
+  still wins and still needs public_exposure_override. healed_from_cache=true in
+  the exposure.gate audit record marks a boot whose probe was undetectable and
+  that used a determinate cache (public or private) for the same canonical origin.
+  Takes effect on daemon restart.
 
 ## Git Sync (a-sync) On/Off
 
@@ -1894,12 +2619,12 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   folded into sync_via_git on load for one release — see the Configuration
   Reference below — but new writes use sync_via_git.)
   Priority: CLI flag > env var > config file > default. The default is OFF:
-  git sync is opt-in. With no sync_via_git key and no sync stanza, git sync
-  is off; local_only=false (or absent) no longer implies on. Enable it with
-  "sync_via_git": true or a sync stanza with an a-sync mechanism. thrum init
-  leaves sync_via_git unset (resolves OFF; no explicit false is written), even
-  when it attaches to an existing origin/a-sync. sync_via_git replicates
-  fleet-wide once explicitly set; the sync stanza is local-only.
+  git sync is opt-in. With no sync_via_git key, git sync is off (absent is OFF
+  even if a-sync is listed); local_only=false (or absent) no longer implies on.
+  Enable it with explicit "sync_via_git": true. thrum init leaves sync_via_git
+  unset (resolves OFF; no explicit false is written), even when it attaches to
+  an existing origin/a-sync. Both sync_via_git and the sync stanza are
+  local-only (not fleet-replicated).
   Check status: thrum sync status (shows "Mode: git sync disabled
   (daemon.sync_via_git=false)" or "Mode: normal"; the underlying sync_state
   enum value stays the frozen literal "local-only" for one release,
@@ -1917,29 +2642,32 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
     "daemon": {
       "sync_via_git": false,                 // disable remote git (a-)sync (current key)
       "local_only": true,                    // deprecated alias for !sync_via_git, kept one release
-      "sync_interval": 60,                   // seconds between syncs (default 60)
       "ws_port": "auto",                     // "auto" or a specific fixed port like "9999"
-      "peer_port": "auto",                   // Tailscale listener port
+      "peer_port": "auto",                   // accepted but ignored (no effect)
       "single_agent_mode": true,             // skip messaging infrastructure
       "log_level": "info"                    // v0.8.0: debug | info | warn | error (default: info)
     },
     "peers": {
       "auto_connect": true,                  // auto-connect to known peers on daemon start
-      "pairing_code_length": 16              // length of generated pairing codes
+      "pairing_code_length": 16              // no effect; config set refuses it
     },
     "worktrees": {                           // v0.8.0: used by `thrum worktree create/teardown`
       "base_path": "~/.thrum/worktrees/myproj",   // absolute path where new worktrees are created
       "beads_enabled": true,                 // init default (bd on PATH); does not gate .beads/redirect
       "thrum_enabled": true                  // create .thrum/redirect + identities/ in new worktrees
     },
+    "tracker": "native",                     // issue tracker: "beads" | "native" (thrum issue); fleet-synced; absent = resolved from evidence (see below)
     "orchestration": {                       // v0.8.0: used by the orchestrator role
       "merge_target": "main",                // branch for final merge after all epics complete
       "default_autonomy": "end_only"         // "per_epic" (approve each epic) | "end_only"
     },
     "restart": {
       "max_lines": 200,                      // max transcript lines for agent resurrect (default 200)
-      "auto_threshold": 0,                   // 0-100 context % trigger for auto-restart; 0 = off
-      "graceful_timeout": 300                 // seconds to wait for graceful snapshot save
+      "auto_threshold": 0,                   // no effect (deprecated); config set refuses it
+      "graceful_timeout": 300,                // seconds to wait for graceful snapshot save
+      "model_ladders": {                     // per-model context ladder overrides; unset fields inherit the global ladder
+        "<model-id-prefix>": {"context_notice_at": 40}   // longest model-id prefix wins; "<runtime>/<model-id-prefix>" is runtime-qualified
+      }
     },
     "backup": {
       "dir": ".thrum/backup",                // backup directory (relative or absolute)

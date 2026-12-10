@@ -1,5 +1,5 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It serves plugin 1.2.1-rc.1, built for thrum v1.2.1. For the stable release, use `main` (v1.2.0).**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.2.1, the same as `main` until the next release candidate.**
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**
@@ -56,15 +56,25 @@ matching section below.
 
 ---
 
-## New in 1.1.2
+## New in 1.2.1
 
-**Role bundles (Pro).** Package a role, with its role files and skills, as one zip and
-install it on any machine with `thrum roles bundle install <zip>`. Use `list`, `pack`
-and `remove` to manage bundles, or the new **Roles** tab in Settings. An install archives
-any bundle it replaces (nothing is deleted), and the bundle's skills are copied into an
-agent's worktree before the agent starts. See `thrum roles bundle --help`.
+**Fixes and smaller additions on top of 1.2.0.**
 
-Plus several stability and UI fixes. 1.1.2 makes no database change.
+- Messages from the iPhone app go straight to the agent's pane, as from the web page.
+- Conversation history loads completely in the web page and the iPhone app.
+- Claude agents finish going to sleep again, and launches accept Claude Code's newer
+  folder-trust prompt.
+- Agents search past conversations when asked to remember something, including on
+  connected machines.
+- The Mac app activates Pro and renews its licence automatically.
+- Memory alerts look only at agent processes, and on Linux use a percentage of free
+  memory (configurable in Settings).
+
+**Change to check:** the web page now accepts connections only from localhost on
+Thrum's own port. If you reach it through your own SSH tunnel, use the same port
+number on both ends.
+
+1.2.1 makes no database change.
 
 ---
 
@@ -402,7 +412,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.1.2 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.1 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

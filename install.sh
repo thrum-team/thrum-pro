@@ -5,6 +5,8 @@
 #   curl -fsSL <installer-url> | bash
 # Pin a version (the env var must be on the bash side of the pipe):
 #   curl -fsSL <installer-url> | VERSION=v1.0.0 bash
+# Update in place (quiet; keeps the old binary as thrum.prev):
+#   INSTALL_DIR=<dir of the binary> sh install.sh --update
 # Uninstall:
 #   curl -fsSL <installer-url> | bash -s -- --uninstall
 #
@@ -31,12 +33,17 @@ set -eu
 
 TMPD=""
 INSTTMP=""
+PREVTMP=""
+QUIET=0
 
-log() { printf '%s\n' "$*"; }
+log() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
+# note: always printed, even with --update (failure guidance)
+note() { printf '%s\n' "$*"; }
 err() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 cleanup() {
   [ -n "$INSTTMP" ] && rm -f "$INSTTMP"
+  [ -n "$PREVTMP" ] && rm -f "$PREVTMP"
   [ -n "$TMPD" ] && rm -r "$TMPD"
   return 0
 }
@@ -51,6 +58,8 @@ Usage: curl -fsSL <installer-url> | bash
 
 Options:
   --uninstall   remove the installed thrum binary and the saved licence files
+  --update      quiet in-place update: keep the old binary as thrum.prev, verify
+                the new one runs, print one line (used by `thrum update`)
   --help, -h    show this text
 
 Environment:
@@ -95,7 +104,7 @@ resolve_latest() {
 uninstall() {
   XDG="${XDG_DATA_HOME:-$HOME/.local/share}/thrum"
   log "If a thrum daemon is running, stop it first: thrum daemon stop"
-  for f in "$INSTALL_DIR/thrum" "$XDG/LICENSE" "$XDG/THIRD_PARTY_LICENSES"; do
+  for f in "$INSTALL_DIR/thrum" "$XDG/LICENSE" "$XDG/THIRD_PARTY_LICENSES" "$XDG/TERMS_OF_SERVICE" "$XDG/PRIVACY_VERSION"; do
     if [ -e "$f" ]; then
       rm -f "$f" || err "could not remove $f"
       log "Removed $f"
@@ -109,9 +118,11 @@ uninstall() {
 
 main() {
   UNINSTALL=0
+  UPDATE=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --uninstall) UNINSTALL=1 ;;
+      --update) UPDATE=1 ;;
       --help|-h) usage; exit 0 ;;
       *) usage >&2; err "unknown option: $1" ;;
     esac
@@ -124,6 +135,7 @@ main() {
     exit 0
   fi
 
+  [ "$UPDATE" = 1 ] && QUIET=1
   VERSION="${VERSION:-latest}"
   THRUM_REPO="${THRUM_REPO:-thrum-team/thrum-pro}"
   BASE="${THRUM_RELEASE_BASE_URL:-https://github.com/$THRUM_REPO/releases}"
@@ -200,12 +212,44 @@ main() {
   # Same-dir temp + atomic mv: safe to overwrite a binary that is running.
   if mkdir -p "$INSTALL_DIR" 2>/dev/null \
      && INSTTMP=$(mktemp "$INSTALL_DIR/.thrum-install.XXXXXX" 2>/dev/null) \
-     && cp "$TMPD/x/thrum" "$INSTTMP" && chmod 755 "$INSTTMP" \
-     && mv -f "$INSTTMP" "$DEST"; then
+     && cp "$TMPD/x/thrum" "$INSTTMP" && chmod 755 "$INSTTMP"; then
+    :
+  else
+    note "Could not write to $INSTALL_DIR. Install manually, e.g.:"
+    note "  tar -xzf <downloaded $ARCHIVE> thrum && sudo cp thrum /usr/local/bin/thrum"
+    err "thrum was NOT installed"
+  fi
+  if [ "$UPDATE" = 1 ]; then
+    # Verify the staged binary runs and reports the expected version BEFORE
+    # anything is replaced.
+    vrc=0
+    vout=$("$INSTTMP" --version 2>&1) || vrc=$?
+    [ "$vrc" -eq 0 ] || err "version check failed: the new binary exited with status $vrc; nothing was replaced"
+    # "v<VER>" must end at a space, "(" or the end of the output (1.0.1 must not
+    # match 1.0.10), or the whole output is VER.
+    vok=0
+    [ "$vout" = "$VER" ] && vok=1
+    case "$vout" in
+      *"v$VER" | *"v$VER "* | *"v$VER("* | *"v$VER"[[:space:]]*) vok=1 ;;
+    esac
+    case "$vok" in
+      1) ;;
+      *) err "version check failed: the new binary did not report $VER (got: $vout); nothing was replaced" ;;
+    esac
+    # Keep the old binary as thrum.prev (temp + mv: never half-written).
+    if [ -e "$DEST" ]; then
+      PREVTMP=$(mktemp "$INSTALL_DIR/.thrum-prev.XXXXXX" 2>/dev/null) \
+        && cp "$DEST" "$PREVTMP" && chmod 755 "$PREVTMP" \
+        && mv -f "$PREVTMP" "$INSTALL_DIR/thrum.prev" \
+        || err "could not save $INSTALL_DIR/thrum.prev; nothing was replaced"
+      PREVTMP=""
+    fi
+  fi
+  if mv -f "$INSTTMP" "$DEST"; then
     INSTTMP=""
   else
-    log "Could not write to $INSTALL_DIR. Install manually, e.g.:"
-    log "  tar -xzf <downloaded $ARCHIVE> thrum && sudo cp thrum /usr/local/bin/thrum"
+    note "Could not write to $INSTALL_DIR. Install manually, e.g.:"
+    note "  tar -xzf <downloaded $ARCHIVE> thrum && sudo cp thrum /usr/local/bin/thrum"
     err "thrum was NOT installed"
   fi
 
@@ -216,17 +260,34 @@ main() {
 
   XDG="${XDG_DATA_HOME:-$HOME/.local/share}/thrum"
   LICDIR=""
+  TERMS_SAVED=0
   if mkdir -p "$XDG" 2>/dev/null && cp "$TMPD/x/LICENSE" "$XDG/LICENSE" 2>/dev/null; then
     LICDIR="$XDG"
-    [ ! -f "$TMPD/x/THIRD_PARTY_LICENSES" ] || cp "$TMPD/x/THIRD_PARTY_LICENSES" "$XDG/THIRD_PARTY_LICENSES" 2>/dev/null || true
+    for f in THIRD_PARTY_LICENSES TERMS_OF_SERVICE PRIVACY_VERSION; do
+      if [ -f "$TMPD/x/$f" ] && cp "$TMPD/x/$f" "$XDG/$f" 2>/dev/null &&
+        [ "$f" = TERMS_OF_SERVICE ] && [ -f "$XDG/$f" ]; then
+        TERMS_SAVED=1
+      fi
+    done
+  fi
+
+  if [ "$UPDATE" = 1 ]; then
+    printf 'Updated thrum to %s\n' "$TAG"
+    exit 0
   fi
 
   case ":$PATH:" in
     *":$INSTALL_DIR:"*) ;;
     *)
       log ""
-      log "NOTE: $INSTALL_DIR is not on your PATH. Add it (e.g. to your shell rc file):"
-      log "  export PATH=\"$INSTALL_DIR:\$PATH\""
+      if [ "$(uname -s)" = Darwin ]; then
+        log "NOTE: $INSTALL_DIR is not on your PATH. Add it to ~/.zprofile:"
+        log "echo 'export PATH=\"$INSTALL_DIR:\$PATH\"' >> ~/.zprofile"
+        log "Then open a new Terminal window."
+      else
+        log "NOTE: $INSTALL_DIR is not on your PATH. Add it (e.g. to your shell rc file):"
+        log "  export PATH=\"$INSTALL_DIR:\$PATH\""
+      fi
       ;;
   esac
   other=$(command -v thrum 2>/dev/null || true)
@@ -240,15 +301,28 @@ main() {
   "$DEST" --version || log "WARNING: could not run $DEST --version"
 
   log ""
-  if [ -n "$LICDIR" ]; then
-    log "Licence: the terms are saved in $LICDIR/LICENSE (third-party notices in"
-    log "$LICDIR/THIRD_PARTY_LICENSES). This installer does not accept them for you."
+  if [ -f "$TMPD/x/TERMS_OF_SERVICE" ]; then
+    if [ "$TERMS_SAVED" = 1 ]; then
+      log "Read the EULA in $LICDIR/LICENSE and the Terms of Service in"
+      log "$LICDIR/TERMS_OF_SERVICE (third-party notices in $LICDIR/THIRD_PARTY_LICENSES)."
+    else
+      log "Read the EULA in LICENSE and the Terms of Service in TERMS_OF_SERVICE"
+      log "in the release archive."
+    fi
+    log "This installer does not accept either agreement for you."
+    log "If acceptance is needed, the first thrum command prompts in a terminal."
+    log "After reading both, set THRUM_ACCEPT_EULA to 1, yes, y, or a three-part EULA version number, and run thrum whoami. THRUM_ACCEPT_EULA accepts both the EULA and the Terms of Service without a prompt."
   else
-    log "Licence: the terms are the LICENSE file inside the release archive. This"
-    log "installer does not accept them for you."
+    if [ -n "$LICDIR" ]; then
+      log "Licence: the terms are saved in $LICDIR/LICENSE (third-party notices in"
+      log "$LICDIR/THIRD_PARTY_LICENSES). This installer does not accept them for you."
+    else
+      log "Licence: the terms are the LICENSE file inside the release archive. This"
+      log "installer does not accept them for you."
+    fi
+    log "If acceptance is needed, the first thrum command prompts in a terminal."
+    log "After reading it, set THRUM_ACCEPT_EULA to 1, yes, y, or a three-part EULA version number, and run thrum whoami to record acceptance without a prompt."
   fi
-  log "The first thrum command prompts you to accept. The only non-interactive"
-  log "route is to set THRUM_ACCEPT_EULA=<the exact EULA version the prompt shows>."
   if [ "$UPGRADE" = 1 ]; then
     log ""
     log "Upgrade: restart a running daemon so it uses the new binary: thrum daemon restart"
