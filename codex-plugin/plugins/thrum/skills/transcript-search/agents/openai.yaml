@@ -1,4 +1,4 @@
 interface:
   display_name: "Transcript Search"
-  short_description: "Transcript Search"
-  default_prompt: "Transcript Search"
+  short_description: "Syntax for thrum transcript search and show - search past agent sessions instead of grepping .jsonl files. For remember/recall questions use the history-search skill."
+  default_prompt: "Syntax for thrum transcript search and show - search past agent sessions instead of grepping .jsonl files. For remember/recall questions use the history-search skill."

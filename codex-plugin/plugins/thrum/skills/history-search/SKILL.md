@@ -1,12 +1,13 @@
 ---
 name: history-search
 description:
-  "Use when you need to recall past work - before saying I don't know, what did
-  we decide about X, has anyone seen this error, last time we, do you remember,
-  why did we choose Z, how did we fix this before, what did agent X say or do
-  about Y, search the history of one agent, a group of agents or every agent on
-  the box. Dispatches the cheap history-search sub-agent over thrum transcript
-  search and returns a short cited answer or NOT FOUND."
+  "Use whenever you are asked to remember or recall anything from earlier
+  sessions or today - remember when/what, do you remember, what did we decide
+  about X, earlier today, last time we, search your history, what did agent X
+  say or do, how did we fix this, has anyone seen this error - and before saying
+  I don't know. Use this INSTEAD of grepping .jsonl transcript files. Searches
+  via thrum transcript search across one agent, a group of agents or every agent
+  on the box; returns a short cited answer or NOT FOUND."
 # source: claude-plugin/skills/history-search/SKILL.md
 ---
 
@@ -19,6 +20,10 @@ Pro licence. Syntax and flags: the `transcript-search` skill.
 
 ### When
 
+- 'Remember ...' or 'do you remember ...': search history first with this skill,
+  or run `thrum transcript search` directly for a one-line lookup. Never grep,
+  cat or jq the raw `.jsonl` session files: they are unindexed, slow and hit
+  regex limits.
 - Before saying you do not know something that may have come up before.
 - A decision, cause, fix, flag or error from earlier work: "what did we decide
   about X", "has anyone seen this error", "last time we", "how did we fix this".

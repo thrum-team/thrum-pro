@@ -1,6 +1,6 @@
 ---
 name: stamp-protocol
-description: ""
+description: "Format and derive the Authored-against git stamp for plans, prompts, and snapshots."
 ---
 
 

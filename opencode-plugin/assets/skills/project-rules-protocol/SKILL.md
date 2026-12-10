@@ -1,6 +1,6 @@
 ---
 name: project-rules-protocol
-description: ""
+description: "Load and apply project-local role rules from thrum memory at session start."
 ---
 
 

@@ -1,6 +1,8 @@
 ---
 name: snapshot-protocol
-description: "Snapshot Protocol"
+description:
+  "Compose a comprehensive restart, compact, or sleep snapshot using the
+  authoritative worktree and write rules."
 # source: claude-plugin/skills/snapshot-protocol/SKILL.md
 ---
 

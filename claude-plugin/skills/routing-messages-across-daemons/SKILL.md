@@ -1,6 +1,6 @@
 ---
 name: routing-messages-across-daemons
-description: ""
+description: "Route thrum messages and tmux commands across daemons, boxes, and orgs using qualified agent addresses."
 ---
 
 # Reaching Any Agent Yourself: Routing Messages and tmux Commands Across Daemons, Boxes and Orgs

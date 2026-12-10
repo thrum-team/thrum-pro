@@ -1,4 +1,4 @@
 interface:
   display_name: "Routing Messages Across Daemons"
-  short_description: "Routing Messages Across Daemons"
-  default_prompt: "Routing Messages Across Daemons"
+  short_description: "Route thrum messages and tmux commands across daemons, boxes, and orgs using qualified agent addresses."
+  default_prompt: "Route thrum messages and tmux commands across daemons, boxes, and orgs using qualified agent addresses."

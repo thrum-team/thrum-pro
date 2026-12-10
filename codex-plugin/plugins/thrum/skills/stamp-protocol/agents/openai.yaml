@@ -1,4 +1,4 @@
 interface:
   display_name: "Stamp Protocol"
-  short_description: "Stamp Protocol"
-  default_prompt: "Stamp Protocol"
+  short_description: "Format and derive the Authored-against git stamp for plans, prompts, and snapshots."
+  default_prompt: "Format and derive the Authored-against git stamp for plans, prompts, and snapshots."

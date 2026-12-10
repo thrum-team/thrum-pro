@@ -40,28 +40,25 @@ matching section below.
 
 ---
 
-## New in 1.2.0
+## New in 1.2.1
 
-**Agent lifecycle.** `thrum agent restore` brings back a retired agent's worktree from
-its newest salvage archive; `thrum agent resume` relaunches a stale or sleeping agent into
-an earlier session (Pro). Sleep, wake and cleanup no longer stall on unpaired daemons,
-and `thrum agent purge-candidates` explains which agents can be purged and why.
+**Fixes and smaller additions on top of 1.2.0.**
 
-**Mac app and iPhone app (beta).** Pair a phone from Settings over Tailscale or a plain
-LAN, see your agents, send messages and keys (including to agents on paired daemons),
-read files and pictures, and choose which notifications reach the phone. Settings
-also lists the notifications that were sent.
+- Messages from the iPhone app go straight to the agent's pane, as from the web page.
+- Conversation history loads completely in the web page and the iPhone app.
+- Claude agents finish going to sleep again, and launches accept Claude Code's newer
+  folder-trust prompt.
+- Agents search past conversations when asked to remember something, including on
+  connected machines.
+- The Mac app activates Pro and renews its licence automatically.
+- Memory alerts look only at agent processes, and on Linux use a percentage of free
+  memory (configurable in Settings).
 
-**Transcripts and search.** The web Conversation view shows sub-agent threads, Codex
-approvals, compaction summaries and pasted images. `thrum transcript search` covers more
-rows, including tool inputs and errors.
+**Change to check:** the web page now accepts connections only from localhost on
+Thrum's own port. If you reach it through your own SSH tunnel, use the same port
+number on both ends.
 
-**Memory and settings.** Semantic memory search; memory rules reach the agent through the
-hook. Settings gains an Accounts tab (usage per account, with notices at 90 and 95 percent),
-a Prompts tab for permission-prompt routing, and secret versions in Vault.
-
-Plus many fixes and performance work since 1.1.2. 1.2.0 migrates the database one way
-on first start (an older binary cannot read it); take a `thrum backup` before upgrading.
+1.2.1 makes no database change.
 
 ---
 
@@ -399,7 +396,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.0 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.1 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

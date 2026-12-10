@@ -1,6 +1,7 @@
 ---
 name: project-rules-protocol
-description: "Project Rules Protocol"
+description:
+  "Load and apply project-local role rules from thrum memory at session start."
 # source: claude-plugin/skills/project-rules-protocol/SKILL.md
 ---
 

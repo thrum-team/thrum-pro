@@ -1,6 +1,6 @@
 ---
 name: prime-agent
-description: ""
+description: "Lean wake-time prime for scheduled agents - read inbox literally and surface newly shipped skills."
 allowed-tools: "Bash(thrum:*),Bash(ls:*),Bash(diff:*),Bash(cat:*),Read"
 ---
 

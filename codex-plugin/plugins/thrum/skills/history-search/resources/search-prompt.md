@@ -64,9 +64,14 @@ reported as a caveat.
 
 ## Agents on another box
 
-Transcript search covers this box only. When the question names an agent that is
-not on this box, or a scoped search comes back empty and the agent may live
-elsewhere, find its box and coordinator:
+`thrum transcript search` defaults to your own agent; `--all` covers every agent
+on this box; `--agent` reaches an agent homed on another connected, peered and
+allowed daemon (use `--agent` as the narrower search for one remote agent);
+`--all-daemons` covers all connected, peered and allowed daemons. If
+`--all-daemons` lists a daemon as "not searched", that daemon was NOT covered —
+never report `NOT FOUND` for it. `thrum transcript show` is local-only: to open
+a remote hit (or when a named agent's daemon was not searched), find its box and
+coordinator:
 
 `thrum team --all --json`
 

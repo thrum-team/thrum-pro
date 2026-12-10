@@ -1,6 +1,6 @@
 ---
 name: setting-up-account-usage
-description: ""
+description: "Configure and verify daemon account usage tracking with pinned quota-axi."
 ---
 
 # Setting Up Account Usage (quota-axi)

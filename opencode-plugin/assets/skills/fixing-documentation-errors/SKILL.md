@@ -1,6 +1,6 @@
 ---
 name: fixing-documentation-errors
-description: ""
+description: "Verify and fix stale, wrong, or incomplete docs, help text, or llms.txt in the same turn."
 ---
 
 # Fixing Documentation Errors

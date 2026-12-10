@@ -1,6 +1,7 @@
 ---
 name: setting-up-account-usage
-description: "Setting Up Account Usage"
+description:
+  "Configure and verify daemon account usage tracking with pinned quota-axi."
 # source: claude-plugin/skills/setting-up-account-usage/SKILL.md
 ---
 

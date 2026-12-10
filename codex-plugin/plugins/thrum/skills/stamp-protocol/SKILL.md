@@ -1,6 +1,8 @@
 ---
 name: stamp-protocol
-description: "Stamp Protocol"
+description:
+  "Format and derive the Authored-against git stamp for plans, prompts, and
+  snapshots."
 # source: claude-plugin/skills/stamp-protocol/SKILL.md
 ---
 

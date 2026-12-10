@@ -2,7 +2,7 @@
 name: thrum
 description: "Multi-agent coordination via messaging, groups, and shared context. Use when agents need to communicate, delegate work, or coordinate across worktrees."
 allowed-tools: "Bash(thrum:*)"
-version: "1.2.0"
+version: "1.2.1"
 license: "Apache-2.0"
 ---
 

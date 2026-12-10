@@ -1,4 +1,4 @@
 interface:
   display_name: "Memory Search Advanced"
-  short_description: "Memory Search Advanced"
-  default_prompt: "Memory Search Advanced"
+  short_description: "Run thrum memory search with RAG (--near), complex predicates, pagination, and MEM hint codes."
+  default_prompt: "Run thrum memory search with RAG (--near), complex predicates, pagination, and MEM hint codes."

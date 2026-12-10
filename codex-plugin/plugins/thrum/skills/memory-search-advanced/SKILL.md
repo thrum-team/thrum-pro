@@ -1,6 +1,8 @@
 ---
 name: memory-search-advanced
-description: "Memory Search Advanced"
+description:
+  "Run thrum memory search with RAG (--near), complex predicates, pagination,
+  and MEM hint codes."
 # source: claude-plugin/skills/memory-search-advanced/SKILL.md
 ---
 

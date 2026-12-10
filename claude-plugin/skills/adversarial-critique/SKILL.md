@@ -1,6 +1,6 @@
 ---
 name: adversarial-critique
-description: ""
+description: "Stress-test a blocking mid-implementation design fork with sub-agent critique to produce a defended pick."
 ---
 
 # Adversarial Critique: Resolving a Blocking Design Fork Mid-Implementation

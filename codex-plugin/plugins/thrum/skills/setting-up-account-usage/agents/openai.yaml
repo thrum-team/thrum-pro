@@ -1,4 +1,4 @@
 interface:
   display_name: "Setting Up Account Usage"
-  short_description: "Setting Up Account Usage"
-  default_prompt: "Setting Up Account Usage"
+  short_description: "Configure and verify daemon account usage tracking with pinned quota-axi."
+  default_prompt: "Configure and verify daemon account usage tracking with pinned quota-axi."

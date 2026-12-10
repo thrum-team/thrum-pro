@@ -1,6 +1,8 @@
 ---
 name: fixing-documentation-errors
-description: "Thrum: Fixing Documentation Errors"
+description:
+  "Verify and fix stale, wrong, or incomplete docs, help text, or llms.txt in
+  the same turn."
 # source: claude-plugin/skills/fixing-documentation-errors/SKILL.md
 ---
 

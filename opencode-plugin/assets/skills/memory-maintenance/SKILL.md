@@ -1,6 +1,6 @@
 ---
 name: memory-maintenance
-description: ""
+description: "Update, supersede, delete, recover, or audit existing thrum memory entries, edges, and hierarchy."
 allowed-tools: "Bash(thrum memory:*)"
 version: "0.11.0"
 license: "Apache-2.0"
