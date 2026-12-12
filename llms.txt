@@ -1,4 +1,4 @@
-# Thrum v1.2.1
+# Thrum v1.2.0
 
 > Git-backed messaging for AI agent coordination. Real-time. Cross-machine. Cross-repo. Persistent.
 
@@ -624,8 +624,17 @@ All commands accept these flags:
 
 ### Context Management
 
-  thrum context save | show | clear | preamble | prime | reset-window
+  thrum context save | show | clear | preamble | prime | reset-window | auto-snapshot
     Manage agent context: save from file/stdin, show, clear, manage preamble, prime session context, or clear persisted statuswindow record.
+
+  thrum context auto-snapshot --runtime claude|antigravity|codex|cursor|opencode|copilot|muse [--transcript PATH] [--agent NAME] [--worktree PATH] [--output PATH] [--compaction-id ID] [--cutoff BYTES] [--compaction-started-at RFC3339] [--manual-snapshot-nonce N]
+    [opencode: --session-id ID --opencode-message-rowid N --opencode-part-rowid N --opencode-compaction-message-id ID]
+    Fallback restart snapshot for an agent that compacted without /thrum:compact: a deterministic state header
+    (git state, full personal_state* and queue, merge-base table, filtered inbox/sent) plus an isolated model summary
+    of the transcript tail, written to <worktree>/.thrum/restart/<agent>-auto-compact.md. Exits 0 doing nothing when
+    auto_compact_snapshot.enabled is false or a manual snapshot was written at or after --compaction-started-at. No timeout. On failure it logs to
+    <worktree>/.thrum/var/auto-compact-snapshot.jsonl, keeps any existing restart file, exits non-zero, and sends
+    thrum send to the agent and its parent. Per-agent debounce queue: one active run plus one coalesced pending request. Prints one JSON result line (status written|skipped|coalesced|failed). Config: auto_compact_snapshot.enabled (default true), auto_compact_snapshot.model_override.
 
   thrum state set --kind KIND --scope SCOPE (--value JSON | --stdin | --value-file PATH)
     Upsert one of your personal state entries (agent-local current state).
@@ -823,6 +832,9 @@ All commands accept these flags:
     Explicitly deny a default-allow capability for a peer. Undo with
     thrum peer grant <peer-name> --capabilities <key>. --daemon-id picks the
     peer when its name is shared by several peers.
+    For cross-repo Thrum Issues sharing (default off, bilateral), grant
+    `can_share_issues` on both direct peers to merge both trackers into one
+    shared board; revoking on either side stops new sync while keeping merged issues.
 
   thrum peer label [<peer>] <new-label> [--daemon-id ID] [--json]
     Set a paired peer's label. The label also becomes its name in `peer list`
@@ -1713,12 +1725,15 @@ All commands accept these flags:
     Mark a bundle blocked, optionally recording a reason in block_reason.
 
   thrum queue done BUNDLE_ID
-    Mark a bundle done. RESTING state - the bundle is kept, not deleted. Also
-    clears any block_reason.
+    Mark a bundle done and clear any block_reason. Automatically drops the
+    bundle in the same operation (printing "done and dropped") when all items
+    are done or none exist. If any item is still open, keeps the bundle in
+    `done` status and lists the still-open items.
 
   thrum queue drop BUNDLE_ID
-    Delete a bundle and every item inside it, regardless of status. The only
-    destructive verb in the queue; not gated on items being closed first.
+    Delete a bundle and every item inside it, regardless of status. Needed
+    only to discard a bundle that still has open items (otherwise `done`
+    auto-drops).
 
   thrum queue assign BUNDLE_ID AGENT_ID [AGENT_ID ...]
     Append agent IDs to a bundle's assigned_to routing metadata. Informational
@@ -1742,8 +1757,10 @@ All commands accept these flags:
 
   thrum queue item start | block | done BUNDLE_ID ITEM_ID
     Item-level status transitions (start / done clear the item's block_reason,
-    same rule as the bundle level). Items have no drop and no rename; removal
-    only ever happens at the bundle level via `thrum queue drop`.
+    same rule as the bundle level). Marking the last open item of an
+    already-`done` bundle `done` automatically drops the bundle and prints
+    "done and dropped". Items have no drop and no rename; manual removal
+    happens at the bundle level via `thrum queue drop`.
 
 ### Identity Migration
 

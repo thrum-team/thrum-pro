@@ -59,6 +59,6 @@ if [[ -z "$agent_id" ]]; then
   agent_id=$(printf '%s\n' "$identity_json" | jq -r '.agent_id // empty' 2>/dev/null) || exit 0
   [[ -n "$agent_id" ]] || exit 0
 fi
-THRUM_AGENT_ID="$agent_id" THRUM_STATUS_WRITE_TIMEOUT=3s \
+THRUM_NAME="${agent_id%%@*}" THRUM_AGENT_ID="$agent_id" THRUM_STATUS_WRITE_TIMEOUT=3s \
   bounded_cli thrum agent set-status idle --if-current working >/dev/null || true
 exit 0

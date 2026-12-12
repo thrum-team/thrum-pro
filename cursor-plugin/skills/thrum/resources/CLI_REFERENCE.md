@@ -817,10 +817,9 @@ thrum tmux launch <name> --runtime claude      # Override runtime for this launc
 thrum tmux status                              # Show managed sessions with state
 thrum tmux connect                             # Attach (interactive picker)
 thrum tmux connect <name>                      # Attach directly by name
-thrum tmux restart <name>                      # Restart session with context snapshot
-thrum tmux restart <name>                      # PREFERRED — re-applies the --model pin
+thrum tmux restart <name> --resume [--model <m>] [--effort <e>]   # Safe path 1: no warning needed
+thrum tmux restart <name>                      # Safe path 2 (without --resume, e.g. runtime switch): warn agent to save context via thrum:restart first — never a plain restart without one of these
 thrum tmux restart <name> --force              # Skip the snapshot save prompt
-thrum tmux restart <name> --resume             # Resume the same pinned vendor session; skips Thrum snapshot
 thrum tmux kill <name>                         # Tear down a session
 thrum tmux queue <session> <command>           # Submit command to session queue
 thrum tmux queue <session> <command> --wait    # Queue + block until complete

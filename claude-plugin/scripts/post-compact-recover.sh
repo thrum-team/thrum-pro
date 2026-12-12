@@ -156,6 +156,17 @@ if command -v jq >/dev/null 2>&1; then
   fi
 fi
 
+AUTO_SNAPSHOT_READY=0
+AUTO_SNAPSHOT_SCHEDULED=0
+_auto_snapshot_helper="${BASH_SOURCE[0]%/*}/auto-compact-snapshot.sh"
+if [ -r "$_auto_snapshot_helper" ]; then
+  # shellcheck source=auto-compact-snapshot.sh
+  source "$_auto_snapshot_helper"
+  if auto_snapshot_resolve "$THRUM_HOME" && auto_snapshot_accept_post "$INPUT"; then
+    AUTO_SNAPSHOT_READY=1
+  fi
+fi
+
 # Pane nudge: the daemon nudges a pane only when an ordinary message arrives
 # for it; a compaction event produces no message, so without this the pane
 # can sit idle after compacting even though the SessionStart auto-briefing
@@ -223,6 +234,7 @@ elif command -v thrum >/dev/null 2>&1; then
     fi
   fi
   if mkdir "$NUDGE_LOCK_DIR" 2>/dev/null; then
+    AUTO_SNAPSHOT_SCHEDULED=1
     # `thrum tmux send` IS the daemon's queued send: it waits for the pane to
     # go idle, so no fixed sleep is needed for readiness (default delay 0;
     # THRUM_POSTCOMPACT_NUDGE_DELAY stays only as a test/override knob).
@@ -247,11 +259,21 @@ elif command -v thrum >/dev/null 2>&1; then
         sleep 2
       done
       rm -r "${NUDGE_LOCK_DIR:?}" 2>/dev/null || true
-    ) >/dev/null 2>&1 &
+      if [ "$AUTO_SNAPSHOT_READY" -eq 1 ]; then
+        auto_snapshot_deliver "$NUDGE_TMUX_SESSION"
+      fi
+    ) </dev/null >/dev/null 2>&1 &
     disown 2>/dev/null || true
   fi
 else
   nudge_log "thrum not on PATH — post-compact resume nudge SKIPPED"
+fi
+
+# The ordinary nudge may have been queued by /thrum:compact, or there may be
+# no tmux target. In either case the snapshot worker still reports its outcome.
+if [ "$AUTO_SNAPSHOT_READY" -eq 1 ] && [ "$AUTO_SNAPSHOT_SCHEDULED" -eq 0 ]; then
+  auto_snapshot_deliver "$NUDGE_TMUX_SESSION" </dev/null >/dev/null 2>&1 &
+  disown 2>/dev/null || true
 fi
 
 # Check single-agent mode — if so, done
@@ -274,7 +296,7 @@ fi
 # exists — this skip is solely about the listener-liveness check below, not
 # about whether the agent gets nudged. $TMUX counts too: a claude started by
 # hand inside tmux runs in a pane even without a tmux_session identity field.
-TMUX_SESSION=$(THRUM_AGENT_ID="$AGENT_ID" \
+TMUX_SESSION=$(THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" \
   thrum whoami --field tmux_session 2>/dev/null) || TMUX_SESSION=""
 if [ -n "$TMUX_SESSION" ] || [ -n "${TMUX:-}" ]; then
   exit 0

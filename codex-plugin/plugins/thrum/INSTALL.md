@@ -49,7 +49,17 @@ inside a thrum repo/worktree) ensures the `thrum-workspace` sandbox permission
 profile covers that repo's audit-log dir — see "Sandbox permission profile"
 below. It's idempotent — re-run any time to pull the latest revision.
 
-Installs from the `main` branch — the only branch this distribution repo carries; there is no release-tag pinning yet.
+Installs from the `main` branch. To pin a release instead, set `THRUM_INSTALL_REF`
+to a release tag listed on the [thrum-pro tags page](https://github.com/thrum-team/thrum-pro/tags) and fetch
+the installer from the same tag, replacing `<tag>` in both places:
+
+```bash
+THRUM_INSTALL_REF=<tag> bash <(curl -fsSL https://raw.githubusercontent.com/thrum-team/thrum-pro/<tag>/codex-plugin/plugins/thrum/scripts/install-plugin.sh)
+```
+
+The pin applies when the marketplace is first registered. If `thrum-marketplace`
+is already registered, run `codex plugin marketplace remove thrum-marketplace`
+first.
 
 If you have the repo cloned already, you can run it locally instead:
 
@@ -313,7 +323,7 @@ codex features list | grep -E '^(hooks|plugin_hooks) '                # hooks=st
 ls ~/.codex/plugins/cache/thrum-marketplace/thrum/                    # should list one or more <version> dirs
 ```
 
-You should see the thrum umbrella skill plus the role/discipline skills.
+You should see the thrum umbrella skill plus the discipline and command skills.
 
 ## Migration from `~/.codex/skills/` (one-time)
 
@@ -321,10 +331,7 @@ If you previously installed thrum via the legacy script:
 
 ```bash
 mv ~/.codex/skills/thrum* ~/.agents/skills/
-mv ~/.codex/skills/orchestrate ~/.agents/skills/
 ```
-
-(See pm7n.2 for context on the codex v0.130.0 path change.)
 
 ## Stable hook gateway compatibility
 

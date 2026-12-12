@@ -69,17 +69,17 @@ Three distinct fields, do not conflate them:
 | `thrum queue show <bundle-id> [--agent <id>]` | Full detail for one bundle |
 | `thrum queue start <bundle-id>` | -> in_progress (clears block_reason) |
 | `thrum queue block <bundle-id> [--reason "..."]` | -> blocked (records the reason; `--reason` required) |
-| `thrum queue done <bundle-id>` | -> done (TEMPORARY waypoint, not deleted; `start` reopens it; clears block_reason) |
+| `thrum queue done <bundle-id>` | -> done and auto-dropped (prints `done and dropped`) when all items are done or none exist; if open items remain, stays `done` and lists them (clears block_reason; `start` reopens it) |
 | `thrum queue wait <bundle-id> [--reason "..."]` | -> waiting (alias for `queue update --status=waiting`; `--reason` optional) |
 | `thrum queue ready <bundle-id>` | -> ready (alias for `queue update --status=ready`) |
 | `thrum queue update <bundle-id> [flags]` | General partial update: `--status`, `--stage`, `--reason` (status_reason), `--title`, `--ref` (repeatable, replaces existing refs), `--priority`, `--assigned-by`, `--assigned-to-remove` - at least one required; `--status=blocked` requires `--reason` |
-| `thrum queue drop <bundle-id>` | DELETE bundle + all its items, any status. This is the normal close-out: drop a bundle in the same turn its work lands |
+| `thrum queue drop <bundle-id>` | DELETE bundle + all its items, any status. Needed only to discard a bundle that still has open items (otherwise `done` auto-drops) |
 | `thrum queue assign <bundle-id> <agent-id>...` | Append agent(s) to assigned_to (routing metadata only) |
 | `thrum queue unassign <bundle-id> <agent-id>...` | Remove agent(s) from assigned_to (clears a stale assignee) |
 | `thrum queue note <bundle-id> --stdin` (or `--body-file <f>`) | Append a dated progress note (append-only; shown by `show`, last note previewed by `list`) |
 | `thrum queue item add <bundle-id> --title "..."` | Add one embedded item |
 | `thrum queue item batch-add <bundle-id> --title "..." --title "..."` | Add several items in one call (shared --ref/--priority) |
-| `thrum queue item start/block/done <bundle-id> <item-id>` | Item-level status (start/done clear the item's block_reason) |
+| `thrum queue item start/block/done <bundle-id> <item-id>` | Item-level status (start/done clear the item's block_reason; `done` on the last open item of an already-`done` bundle auto-drops the bundle and prints `done and dropped`) |
 | `thrum queue item update <bundle-id> <item-id> [flags]` | Partial item update: `--title`, `--assigned-by`, `--ref` (repeatable, replaces existing refs), `--priority` - at least one required |
 
 Without a Pro licence (`not entitled` / `requires a license`), skip this write and track it in the message thread instead.
@@ -152,25 +152,31 @@ Without a Pro licence (`not entitled` / `requires a license`), skip this write a
 thrum queue list --agent @impl_foo --status in_progress
 ```
 
-**Finish vs discard:** `done` is a WAYPOINT, not a resting place - it marks a
-bundle done and KEEPS it visible (`start` reopens it), but it is not where
-finished work should live. `drop` DELETES it and every item inside, regardless
-of status. When the work lands, `drop` it in the same turn (`done` first is
-optional). A finished bundle is never kept: its history lives in git and the
-bead, not in the queue.
+**Finish vs discard:** `done` auto-drops the bundle in the same operation
+(printing `done and dropped`) when all its items are done or it has no items.
+If any item is still open, the bundle stays in `done` status (`start` reopens
+it) and the CLI lists the still-open items; marking the last open item `done`
+via `thrum queue item done <bundle> <item>` also auto-drops the bundle and prints
+`done and dropped`. `drop` DELETES a bundle and every item inside, regardless of
+status — use it to discard an obsolete bundle or one that still has open items
+you are not finishing. A finished bundle is never kept: its history lives in git
+and the bead, not in the queue.
 
 **Close on a TRIGGER, not a reminder.** The moment a bundle's branch merges into
-trunk, OR its last referenced bead closes, `done` + `drop` it in that same turn -
-closure is part of the merge/close act, exactly as `add` is part of dispatch. A
-bundle whose branch is an ancestor of trunk, or whose beads are all closed, is
-completed-but-open rot; do not leave it for "later". `add` has a natural trigger
-(dispatch) and gets done reliably; the close has no trigger unless you make the
-merge/close BE the trigger.
+trunk, OR its last referenced bead closes, mark it `done` in that same turn
+(or `drop` if open items remain that won't be finished) - closure is part of
+the merge/close act, exactly as `add` is part of dispatch. A bundle whose branch
+is an ancestor of trunk, or whose beads are all closed, is completed-but-open
+rot; do not leave it for "later". `add` has a natural trigger (dispatch) and
+gets done reliably; the close has no trigger unless you make the merge/close BE
+the trigger.
 
 **Reconcile is a bounded sweep, not a review.** At session start / breakpoint,
 close only the bundles a check proves done, and skip the rest. Two checks only:
-- branch is an ancestor of trunk (`git merge-base --is-ancestor <tip> origin/<trunk>`) -> `done` + `drop`
-- every `bead:` ref is closed (`bd show <id>`) -> `done` + `drop`
+
+- branch is an ancestor of trunk (`git merge-base --is-ancestor <tip> origin/<trunk>`)
+  -> `done` (or `drop` if obsolete open items remain)
+- every `bead:` ref is closed (`bd show <id>`) -> `done` (or `drop` if obsolete open items remain)
 
 Do NOT read each bundle's full history - the sweep is those two checks against
 merged/closed state, nothing more.
@@ -235,9 +241,10 @@ preference, not built here - out of scope per the project's security model.
 - **Expecting `assign` to put work in the other agent's queue.** It does not -
   it only tags your own bundle. Always follow it with a `thrum send`; the
   recipient adds it themselves via `--from-message` (with that message's exact id).
-- **Leaving done bundles to pile up.** `done` never removes anything - the
-  bundle stays, and only `drop` deletes it. Drop each bundle the turn its work
-  lands; a queue full of undropped done bundles is the primary rot mode.
+- **Leaving partially-done bundles to pile up.** `done` auto-drops when all
+  items are done or none exist, but a bundle with open items stays in `done`
+  status until its last open item is marked `done` (which auto-drops it) or
+  you `drop` it. Close or `drop` each bundle the turn its work lands.
 - **Reaching for a `remove`/item-`drop` verb.** Removal (of a bundle and every item inside it) happens only at the
   bundle level via `drop` - there is no finer-grained delete. Renaming/re-titling is NOT in this category:
   `queue update --title` and `queue item update --title` are the supported post-create edit path for a bundle's or

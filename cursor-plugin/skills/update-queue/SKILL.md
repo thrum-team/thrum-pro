@@ -30,17 +30,21 @@ contract, while the text table's column layout and footer line are not.
 
 Two staleness classes to expect:
 
-- **done-rot** — bundles left `done` from prior sessions, never dropped.
+- **done-rot** — bundles left in `done` status because open items remained (or
+  from an older binary).
 - **zombie live** — bundles marked `in_progress`/`blocked` (or `pending`) whose
   work has actually landed or been superseded.
 
-`done` is a waypoint, not a resting place — it stays visible and `start`
-reopens it. Only `drop` removes a bundle, and it deletes every item inside.
+`done` auto-drops a bundle when all its items are done or none exist, keeping it
+in `done` status only while open items remain (`start` reopens it; marking the
+last open item `done` also auto-drops the bundle). `drop` deletes a bundle and
+every item inside even when open items remain.
 
 ## Step 2 — Drop done-rot (cheap, no verification)
 
-Every `done` bundle you are not deliberately keeping this session → `drop`.
-Batch it:
+Every `done` bundle whose remaining open items are obsolete or no longer needed →
+`drop` (if its work is genuinely finished, finish the items or discard it). Batch
+it:
 
 ```bash
 thrum queue list | awk -F'\t' '$2=="done"{print $1}' | while read id; do
@@ -48,8 +52,8 @@ thrum queue list | awk -F'\t' '$2=="done"{print $1}' | while read id; do
 done
 ```
 
-Keep a done bundle past this step only as a deliberate act (e.g. it may reopen
-on a pending review finding) — never as the default.
+Keep a `done` bundle past this step only if its remaining open items are still
+owed (e.g. pending review fixes) — never as the default.
 
 ## Step 3 — Verify each live bundle against ground truth
 
@@ -78,17 +82,19 @@ Classify each bundle from the evidence:
 
 | Evidence | Verdict | Action |
 |---|---|---|
-| Bead closed AND content on trunk | merged | `done` then `drop` |
+| Bead closed AND content on trunk | merged | `done` (auto-drops when no open items remain; `drop` if obsolete open items remain) |
 | Bead open / branch not landed | still open | keep (`start` if wrongly `done`) |
 | Some work landed, more owed | partial | keep; make its status reflect reality |
 | Work replaced by newer bundle/approach | superseded | `drop` |
 | Committed/dispatched work with NO bundle | missing | add in Step 5 |
 | Evidence unclear | unsure | keep — never drop on a guess |
 
-Two-phase close for a landed bundle (make the state machine explicit):
+Close a landed bundle (`done` auto-drops and prints `done and dropped` when all
+items are done or none exist; if it lists still-open items that are obsolete,
+`drop` it):
 
 ```bash
-thrum queue done <bundle-id> && thrum queue drop <bundle-id>
+thrum queue done <bundle-id>
 ```
 
 ## Step 4 — Delegate the cross-referencing when it does not fit in one pass

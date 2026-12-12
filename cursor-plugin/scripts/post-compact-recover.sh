@@ -257,7 +257,7 @@ fi
 # compaction happened, which is exactly why the pane nudge block above
 # exists — this skip is solely about the listener-liveness check below, not
 # about whether the agent gets nudged.
-TMUX_SESSION=$(THRUM_AGENT_ID="$AGENT_ID" \
+TMUX_SESSION=$(THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" \
   thrum whoami --field tmux_session 2>/dev/null) || TMUX_SESSION=""
 # $TMUX counts too: a claude started by hand inside tmux runs in a pane even
 # without a tmux_session identity field.

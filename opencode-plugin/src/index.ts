@@ -1,5 +1,6 @@
 import type { Plugin, PluginModule } from "@opencode-ai/plugin"
 import { installAssets, installPermissions } from "./installer.js"
+import { autoSnapshotHooks } from "./hooks/auto-snapshot.js"
 import { toolHooks } from "./hooks/tool-hooks.js"
 
 const TOOL_MAPPING = `
@@ -41,6 +42,11 @@ const server: Plugin = async (ctx) => {
   const tools = toolHooks({ directory: ctx.directory, worktree: ctx.worktree })
 
   return {
+    ...autoSnapshotHooks(ctx.worktree, undefined, (err) => {
+      void ctx.client.app.log({
+        body: { service: "opencode-thrum", level: "error", message: `auto snapshot hook: ${String(err)}` },
+      }).catch(() => {})
+    }),
     "tool.execute.before": tools.before,
     "tool.execute.after": tools.after,
     "experimental.chat.system.transform": async (

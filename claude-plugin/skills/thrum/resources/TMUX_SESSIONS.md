@@ -97,14 +97,21 @@ resume fallback instead:
 
 - **Self-initiated:** Run `/thrum:restart` — saves snapshot, notifies
   coordinator
-- **Coordinator-initiated:** `thrum tmux restart <name>` — saves and restores a
-  Thrum snapshot. It returns as soon as the daemon accepts the call; the
-  snapshot request, kill and relaunch then run in the background, and a failure
-  is in the daemon log, not in the command's output. `--force` skips the graceful save prompt and snapshot flow.
-- **Vendor-session recovery:** `thrum tmux restart <name> --resume` — skips the
-  Thrum snapshot phase and resumes the same pinned runtime's vendor session.
-  This is a fallback for a broken login/session, not a cross-runtime transfer.
-  It refuses `--force`, `--runtime`, and `--model`; the RPC also refuses
+- **Coordinator-initiated (two safe paths only):**
+  1. `thrum tmux restart <name> --resume` (plus `--model`/`--effort`): **no
+     warning needed**. Skips the Thrum snapshot phase and resumes the same
+     pinned runtime's vendor session.
+  2. Without `--resume` (for example a runtime switch): **warn the agent, have
+     it save its context with the `thrum:restart` protocol, then restart** with
+     `thrum tmux restart <name>` (saves and restores a Thrum snapshot; returns
+     as soon as the daemon accepts the call, and `--force` skips the graceful
+     save prompt).
+  Never a plain restart without one of these. When an agent must restart itself
+  (e.g., to load new settings or rules), tell it to run `/thrum:restart`; never
+  tell it just to "restart".
+- **Vendor-session recovery notes (`--resume`):**
+  This is not a cross-runtime transfer.
+  It refuses `--force` and `--runtime`; the RPC also refuses
   `provider`. Some runtimes discover the vendor ID by sending `/exit`, which can
   close the current runtime process. A refusal after discovery may mean that
   process already exited, so inspect the pane before retrying.

@@ -1,7 +1,7 @@
 {
   "name": "thrum",
   "description": "Git-backed messaging for AI agent coordination across sessions, worktrees, and machines.",
-  "version": "1.2.1",
+  "version": "1.3.0-dev.1.12",
   "author": {
     "name": "THRUM LLC",
     "url": "https://github.com/thrum-team"
@@ -73,6 +73,17 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-pointer/hook.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/pre-compact-snapshot.sh",
             "timeout": 5
           }
         ]

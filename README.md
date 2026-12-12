@@ -1,5 +1,5 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It serves plugin 1.2.1, the same as `main` until the next release candidate.**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.0-dev.1.12 (opencode-thrum-pro 0.1.55-rc.1 on npm under the `rc` tag); `main` serves the stable plugin 1.2.1.**
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**

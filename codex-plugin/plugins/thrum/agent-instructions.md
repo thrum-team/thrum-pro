@@ -9,7 +9,7 @@
 Thrum is a Git-backed messaging system for AI agent coordination. The Thrum
 codex plugin provides 8 lifecycle hooks across 4 events (SessionStart auto-prime,
 PreToolUse safety blocks and tool-call log, PostToolUse, Stop unread-inbox check)
-plus a library of role-discipline skills.
+plus discipline and command skills.
 
 Codex 0.130.0's `codex plugin marketplace add` registers a marketplace's
 metadata but does NOT auto-populate the per-plugin cache at
@@ -48,7 +48,17 @@ next Codex restart; the installer below applies it at install time instead.
 bash <(curl -fsSL https://raw.githubusercontent.com/thrum-team/thrum-pro/main/codex-plugin/plugins/thrum/scripts/install-plugin.sh)
 ```
 
-Installs from the `main` branch — the only branch this distribution repo carries; there is no release-tag pinning yet.
+Installs from the `main` branch. To pin a release instead, set `THRUM_INSTALL_REF`
+to a release tag listed on the [thrum-pro tags page](https://github.com/thrum-team/thrum-pro/tags) and fetch
+the installer from the same tag, replacing `<tag>` in both places:
+
+```bash
+THRUM_INSTALL_REF=<tag> bash <(curl -fsSL https://raw.githubusercontent.com/thrum-team/thrum-pro/<tag>/codex-plugin/plugins/thrum/scripts/install-plugin.sh)
+```
+
+The pin applies when the marketplace is first registered. If `thrum-marketplace`
+is already registered, run `codex plugin marketplace remove thrum-marketplace`
+first.
 
 The script is idempotent — re-running it pulls the latest revision of the
 configured ref and re-stages the cache. It will:

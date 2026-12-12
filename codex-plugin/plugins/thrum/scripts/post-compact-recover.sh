@@ -189,7 +189,7 @@ if [ -n "$NUDGE_TMUX_SESSION" ] && command -v thrum >/dev/null 2>&1; then
     fi
   fi
   if mkdir "$NUDGE_LOCK_DIR" 2>/dev/null; then
-    ( sleep "${THRUM_POSTCOMPACT_NUDGE_DELAY:-10}"
+    ( sleep "${THRUM_POSTCOMPACT_NUDGE_DELAY:-0}"
       thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" >/dev/null 2>&1 || true
       rm -r "${NUDGE_LOCK_DIR:?}" 2>/dev/null || true
     ) >/dev/null 2>&1 &

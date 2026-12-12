@@ -219,7 +219,7 @@ if command -v jq >/dev/null 2>&1; then
 fi
 
 # Phase 1: Resolve agent identity — must happen before inbox check so the
-# query is scoped to this agent only (resolveLocalAgentID checks THRUM_AGENT_ID).
+# query is scoped to this agent only (the CLI resolves identity from THRUM_NAME, so both are passed).
 AGENT_ID="${THRUM_AGENT_ID:-${THRUM_NAME:-}}"
 IDENTITY_FROM_WHOAMI=0
 IDENTITY_TMUX_SESSION=""
@@ -247,7 +247,7 @@ if command -v jq >/dev/null 2>&1; then
     PREFLIGHT_OUTPUT=$(mktemp "${TMPDIR:-/tmp}/thrum-stop.XXXXXX") || { write_idle; exit 0; }
     trap 'rm -f "$PREFLIGHT_OUTPUT"' EXIT
   fi
-  if ! THRUM_AGENT_ID="$AGENT_ID" bounded_preflight "$PROJECT_DIR" "$PREFLIGHT_OUTPUT" thrum inbox --unread --json; then
+  if ! THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" bounded_preflight "$PROJECT_DIR" "$PREFLIGHT_OUTPUT" thrum inbox --unread --json; then
     # Inbox is indeterminate; existing Stop behavior is permissive. A genuine
     # turn end may still clear only this registered agent's working status.
     write_idle
@@ -261,7 +261,7 @@ if command -v jq >/dev/null 2>&1; then
     if [ "$IDENTITY_FROM_WHOAMI" = 1 ]; then
       TMUX_SESSION="$IDENTITY_TMUX_SESSION"
     else
-      TMUX_SESSION=$(cd "$PROJECT_DIR" && THRUM_AGENT_ID="$AGENT_ID" \
+      TMUX_SESSION=$(cd "$PROJECT_DIR" && THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" \
         thrum whoami --field tmux_session 2>/dev/null || true)
     fi
     if [ -n "$TMUX_SESSION" ]; then
@@ -282,7 +282,7 @@ if command -v jq >/dev/null 2>&1; then
       write_idle
       exit 0
     fi
-    emit_block "ACTION REQUIRED: You have $MSG_COUNT unread message(s). Run \`thrum inbox --unread\` now to read and respond to them. Then mark them read: \`thrum message read <id> [<id>...]\` for the ids shown, or \`thrum message read --all\` (dry run) followed by \`thrum message read --all --force\` to clear everything — so this hook doesn't fire again on old messages."
+    emit_block "ACTION REQUIRED: You have $MSG_COUNT unread message(s) for $AGENT_ID. Run \`thrum inbox --unread\` now to read and respond to them. Then mark them read: \`thrum message read <id> [<id>...]\` for the ids shown, or \`thrum message read --all\` (dry run) followed by \`thrum message read --all --force\` to clear everything — so this hook doesn't fire again on old messages."
   fi
 fi
 
@@ -299,7 +299,7 @@ else
     PREFLIGHT_OUTPUT=$(mktemp "${TMPDIR:-/tmp}/thrum-stop.XXXXXX") || { write_idle; exit 0; }
     trap 'rm -f "$PREFLIGHT_OUTPUT"' EXIT
   fi
-  if ! THRUM_AGENT_ID="$AGENT_ID" bounded_preflight "$PROJECT_DIR" "$PREFLIGHT_OUTPUT" thrum whoami --field tmux_session; then
+  if ! THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" bounded_preflight "$PROJECT_DIR" "$PREFLIGHT_OUTPUT" thrum whoami --field tmux_session; then
     # Listener state is unknown after a failed identity lookup; allow Stop and
     # attempt only the conditional status write within the remaining budget.
     write_idle

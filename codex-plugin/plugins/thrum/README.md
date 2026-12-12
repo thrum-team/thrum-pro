@@ -19,7 +19,7 @@ and one-time migration notes.
 
 | Surface                                  | What it provides                                                                                                                                                                                                                                        |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `skills/`                                | 29 skills — `thrum` umbrella + `orchestrate` + 16 role-discipline + 11 command-derived                                                                                                                                                                  |
+| `skills/`                                | The `thrum` umbrella skill, discipline and reference skills, and command-derived skills. Role skills ship with the Thrum binary.                                                                                                                         |
 | `hooks/hooks.json`                       | Wires 8 hooks: SessionStart (`startup\|resume\|clear\|compact`), PreToolUse (Bash guards, tool-call log), PostToolUse, Stop; re-approve after every plugin upgrade (INSTALL.md)                                                                                                                                                                                  |
 | `scripts/`                               | Stable `thrum hook run` commands with seven bundled legacy handlers, including `stop-check-messages.sh` and its `stop-set-idle.sh` helper (plus an install helper) |
 | `.codex-plugin/plugin.json`              | Manifest (kept version-aligned with `claude-plugin/.claude-plugin/plugin.json` via `make ci`)                                                                                                                                                           |
@@ -27,9 +27,8 @@ and one-time migration notes.
 
 ## Repository
 
-Source of truth for skills, commands, and hook contracts is the parent
-[thrum](https://github.com/thrum-team/thrum-pro) repository. Most contents under
-`skills/` are generated from the canonical skill sources during plugin maintenance.
+This plugin is distributed from the
+[thrum-pro](https://github.com/thrum-team/thrum-pro) repository.
 
 ## Security
 
