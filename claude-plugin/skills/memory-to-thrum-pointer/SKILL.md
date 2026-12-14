@@ -29,21 +29,29 @@ The topic file carries `thrum_memory: <ID>` in its frontmatter; find it with `gr
 
 Keep the 🔴 only on entries that already have it.
 
-## Personal or box-wide
+## Personal, role-wide, or box-wide
 
-Decide this first, for each entry. The two tags are exclusive: a record carries one of them.
+Decide this first, for each entry. The `personal` and `indexed_in:runtime_memory` tags are exclusive: a record carries
+one of them.
 
 | The entry is | Helper flag | Tag | Scope | Index line |
 |---|---|---|---|---|
 | Yours alone: your own habits and working notes | `--personal` | `personal` | `agent` | none |
-| Needed by every agent on this machine | `--box-wide` | `indexed_in:runtime_memory` | `project` | yes, in the shared index |
+| Needed by every agent with your role | — (create directly) | `role:<role>` | `role` or `project` | none |
+| Needed by every agent on this machine | `--box-wide` | `indexed_in:runtime_memory` | `project` | yes, in the shared index (coordinator-only on shared-index runtimes) |
 
-- A `personal` memory reaches you in the personal block that `thrum prime` writes at session start. Add no index line
-  for it. An index line that already exists for the entry stays as it is, unless an index report names it.
-- A box-wide memory reaches agents through its index line, so the line is required.
-- A record that carries both tags is treated as `personal`: an index report never asks for a line for it.
-- A record keeps the scope it was created with. Tag an existing one with `thrum memory edit <ID> --add-tag personal`.
-  A tag does not change scope: an agent-scoped record cannot become box-wide, so create a new record for it.
+- `thrum prime` writes a per-agent personal pointer block (capped at 100 pointers or 16 KiB, whichever is smaller)
+  containing your `personal` (`--scope agent --tag personal`) memories followed by active `role:<role>` memories (for
+  major roles: `coordinator`, `orchestrator`, `implementer`, `brainstormer`, `researcher`), deduplicated by ID. Add no
+  index line for these.
+- A box-wide memory reaches agents through its index line, so the line is required. On runtimes whose auto-memory keys
+  on the main checkout across worktrees (such as Claude Code's `MEMORY.md`), the shared index belongs exclusively to
+  the `coordinator` role; other roles do not receive its report and do not edit it.
+- A record that carries both `personal` and `indexed_in:runtime_memory` is treated as `personal`: an index report never
+  asks for a line for it.
+- A record keeps the scope it was created with. Tag an existing one with `thrum memory edit <ID> --add-tag personal`
+  (or `--add-tag role:<role>`). A tag does not change scope: an agent-scoped record cannot become box-wide, so create a
+  new record for it.
 
 ## Writing the trigger
 
@@ -109,8 +117,9 @@ Then do step 6 by hand. The manual steps below are what the helper does.
 
 ## Fixing an index report
 
-`thrum prime` can print a section at a fresh start that lists problems in your runtime's shared index file. Fix them
-in that file:
+`thrum prime` can print a section at a fresh start that lists problems in your runtime's shared index file. On runtimes
+whose shared index keys on the main checkout across worktrees (such as Claude Code), only the `coordinator` role
+receives this report. Fix findings in that file:
 
 | Runtime | Index file |
 |---|---|

@@ -1,6 +1,6 @@
 ---
 name: transcript-search
-description: "Syntax for thrum transcript search and show - search past agent sessions instead of grepping .jsonl files. For remember/recall questions use the history-search skill."
+description: "Syntax for thrum transcript search and show - search past agent sessions instead of grepping .jsonl files. Run a quick search whenever you are unsure what was decided, who did something, or whether an artifact is still used, before stating it as fact. For remember/recall questions use the history-search skill."
 ---
 
 # Searching Past Sessions and Agent Transcripts

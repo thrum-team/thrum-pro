@@ -45,6 +45,9 @@ Output formats: `table` (default), `ids`, `oneline`, `short`, `full`, `json`.
 Tag-set OR is NOT expressible in one query — `--tag` takes a single tag. For OR
 semantics, run one search per tag and merge.
 
+Agent-scope search is namesake-safe: a qualified `agent_id` (`name@daemon`) matches both `name@daemon` and legacy bare
+`name` rows while excluding `name@other-daemon`; a bare `name` matches only bare `name` rows.
+
 ## DESIGNED — NOT YET SHIPPED (do not use)
 
 The original memory-search design specifies a wider predicate surface that the

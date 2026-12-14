@@ -1,6 +1,6 @@
 ---
 name: history-search
-description: "Use whenever you are asked to remember or recall anything from earlier sessions or today - remember when/what, do you remember, what did we decide about X, earlier today, last time we, search your history, what did agent X say or do, how did we fix this, has anyone seen this error - and before saying I don't know. Use this INSTEAD of grepping .jsonl transcript files. Searches via thrum transcript search across one agent, a group of agents or every agent on the box; returns a short cited answer or NOT FOUND."
+description: "Use whenever you are asked to remember or recall anything from earlier sessions or today - remember when/what, do you remember, what did we decide about X, earlier today, last time we, search your history, what did agent X say or do, how did we fix this, has anyone seen this error - and before saying I don't know. Also use it unprompted - before you state a past decision, ruling or agreement as fact, before you write requirements, a plan or a dispatch from an earlier conversation, when two sources disagree or you are unsure of a fact, and before you call a file, branch, rule or artifact old, duplicate, unused or already decided. A search takes seconds; never guess instead. Use this INSTEAD of grepping .jsonl transcript files. Searches via thrum transcript search across one agent, a group of agents or every agent on the box; returns a short cited answer or NOT FOUND."
 ---
 
 # Recalling Past Work Across Agent History
@@ -18,6 +18,11 @@ box-local and needs a Pro licence. Syntax and flags: the `transcript-search` ski
 - A decision, cause, fix, flag or error from earlier work: "what did we decide about X", "has anyone seen this
   error", "last time we", "how did we fix this".
 - What an agent, a group of agents or anyone on the box said or did about a topic.
+- Unprompted, before you state a past decision, ruling or agreement as fact, or write it into requirements, a plan
+  or a dispatch.
+- Unprompted, when two sources disagree about a fact or you notice you are unsure of one.
+- Unprompted, before you call a file, branch, rule or artifact old, duplicate, unused or already decided: find who
+  made it, when, why and whether later work used it.
 
 Not for the current code (read it) or anything already in this conversation.
 

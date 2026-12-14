@@ -22,7 +22,9 @@ thrum memory edit <id> --title "<updated title>"
 thrum memory edit <id> --add-tag <new-tag>      # repeatable; --rm-tag removes
 ```
 
-`edit` needs the memory.substrate entitlement; `delete` and `unlink` do not.
+`edit` needs the memory.substrate entitlement; `delete` and `unlink` do not. Adding or removing `personal` or
+`role:<role>` tags updates inclusion in the per-agent personal pointer block (capped at 100 pointers or 16 KiB) on the
+next `thrum prime`.
 
 Every edit writes a history record. The daemon keeps the prior version:
 

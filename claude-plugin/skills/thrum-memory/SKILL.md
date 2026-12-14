@@ -234,6 +234,10 @@ thrum memory search --tag feature-watcher-substrate --limit 10
 
 Module installs use `--tag mod-<module-name> --tag <slug>` so they do not overwrite user entries that share a slug.
 
+Pointer-block tags: `thrum prime` writes a per-agent personal pointer block (capped at 100 pointers or 16 KiB) with
+your `personal` (`--scope agent --tag personal`) memories followed by active `role:<role>` memories for major roles
+(`coordinator`, `orchestrator`, `implementer`, `brainstormer`, `researcher`), deduplicated by ID.
+
 ### Scope
 
 `--scope` takes `project | agent | role`. The CLI infers identity from the caller's daemon binding; there is no
@@ -246,6 +250,9 @@ Module installs use `--tag mod-<module-name> --tag <slug>` so they do not overwr
 | `project` | Shared knowledge across all agents in the project | Every agent in the project                                              |
 
 For role-rules, always use `--scope role`.
+
+Agent-scope search is namesake-safe: a qualified `agent_id` (`name@daemon`) matches both `name@daemon` and legacy bare
+`name` rows while excluding `name@other-daemon`; a bare `name` matches only bare `name` rows.
 
 ## A memory states the current rule
 
