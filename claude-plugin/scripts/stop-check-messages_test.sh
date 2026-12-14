@@ -35,6 +35,7 @@ case "$*" in
     fi ;;
   tmux\ wait-pane-ready\ *) exit "${MOCK_WAIT_RC:-0}" ;;
   'whoami --field tmux_session') [ -z "${MOCK_TMUX:-}" ] || printf '%s\n' "$MOCK_TMUX"; exit 0 ;;
+  'whoami --field headless_one_shot') printf '%s\n' "${MOCK_HEADLESS_ONE_SHOT:-false}"; exit 0 ;;
   tmux\ send\ *) printf '%s\n' "$*" >> "${MOCK_SEND_LOG:-/dev/null}"; exit "${MOCK_SEND_RC:-0}" ;;
   *) exit 1 ;;
 esac
@@ -45,7 +46,7 @@ run_hook() {
   local version="$1" unread="$2" stdout="$3" stderr="$4" status=0
   printf '{"stop_hook_active":false}\n' |
     env PATH="$BIN:$PATH" CLAUDE_PROJECT_DIR="$PROJECT" THRUM_HOME="$PROJECT" THRUM_AGENT_ID="${HOOK_AGENT_ID:-stop-hook-test}" TMUX="${MOCK_TMUX_ENV:-}" \
-      MOCK_TMUX="${MOCK_TMUX:-}" MOCK_SEND_LOG="${MOCK_SEND_LOG:-}" MOCK_SEND_RC="${MOCK_SEND_RC:-0}" \
+      MOCK_TMUX="${MOCK_TMUX:-}" MOCK_HEADLESS_ONE_SHOT="${MOCK_HEADLESS_ONE_SHOT:-false}" MOCK_SEND_LOG="${MOCK_SEND_LOG:-}" MOCK_SEND_RC="${MOCK_SEND_RC:-0}" \
       MOCK_INBOX_N="${MOCK_INBOX_N:-}" MOCK_RECHECK_UNREAD="${MOCK_RECHECK_UNREAD:-}" MOCK_WAIT_RC="${MOCK_WAIT_RC:-0}" \
       MOCK_CLAUDE_VERSION="$version" MOCK_UNREAD="$unread" bash "$HOOK" >"$stdout" 2>"$stderr" || status=$?
   return "$status"
@@ -155,5 +156,14 @@ MOCK_TMUX_ENV="/tmp/tmux-probe,1,0" run_hook '2.1.302 (Claude Code)' 0 "$OUT" "$
 OUT="${TMP}/no-tmux-env.stdout"; ERR="${TMP}/no-tmux-env.stderr"; status=0
 run_hook '2.1.302 (Claude Code)' 0 "$OUT" "$ERR" || status=$?
 assert_feedback_shape "$OUT" 'Your background message listener is not running.' || { echo "FAIL: control without \$TMUX lost the listener demand"; exit 1; }
+
+# One-shot headless session (e.g. `claude -p`): headless_one_shot=true must
+# skip the listener demand. Control: headless_one_shot=false still demands one.
+OUT="${TMP}/headless-oneshot.stdout"; ERR="${TMP}/headless-oneshot.stderr"; status=0
+MOCK_HEADLESS_ONE_SHOT=true run_hook '2.1.302 (Claude Code)' 0 "$OUT" "$ERR" || status=$?
+[[ "$status" -eq 0 && ! -s "$OUT" ]] || { echo "FAIL: headless_one_shot=true still demanded a listener"; exit 1; }
+OUT="${TMP}/headless-oneshot-control.stdout"; ERR="${TMP}/headless-oneshot-control.stderr"; status=0
+MOCK_HEADLESS_ONE_SHOT=false run_hook '2.1.302 (Claude Code)' 0 "$OUT" "$ERR" || status=$?
+assert_feedback_shape "$OUT" 'Your background message listener is not running.' || { echo "FAIL: control with headless_one_shot=false lost the listener demand"; exit 1; }
 
 echo "PASS: Stop feedback JSON shape and legacy-version fallback"

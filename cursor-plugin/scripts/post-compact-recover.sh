@@ -265,6 +265,13 @@ if [ -n "$TMUX_SESSION" ] || [ -n "${TMUX:-}" ]; then
   exit 0
 fi
 
+# Skip listener check for one-shot headless sessions (e.g. `claude -p`).
+HEADLESS_ONE_SHOT=$(THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" \
+  thrum whoami --field headless_one_shot 2>/dev/null) || HEADLESS_ONE_SHOT="false"
+if [ "$HEADLESS_ONE_SHOT" = "true" ]; then
+  exit 0
+fi
+
 AGENT_NAME="${AGENT_ID%%@*}"
 PID_FILE="${THRUM_DIR_RESOLVED}/var/${AGENT_NAME}-listener.pid"
 if [ ! -f "$PID_FILE" ]; then
