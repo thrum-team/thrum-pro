@@ -36,7 +36,7 @@ set back so the NEXT wake compares against THIS wake.**
 Read the agent name first. Stop if the lookup fails or prints no name.
 
 ```bash
-(set -o pipefail; thrum whoami --json | jq -er '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")')
+thrum whoami --field name
 ```
 
 Use the printed name in the following block.

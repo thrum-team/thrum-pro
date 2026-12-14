@@ -16,7 +16,7 @@
 #        NPM_CMD                  (default npm)
 #        THRUM_CMD                (default thrum; *-rc.* selects the rc dist-tag)
 #        OPENCODE_DIST_TAG        (optional override: latest or rc)
-#        OPENCODE_REFRESH_TIMEOUT (seconds, default 120; used only if timeout(1) exists)
+#        OPENCODE_REFRESH_TIMEOUT (seconds, default 600; used only if timeout(1) exists)
 # Exit:  0 refreshed and verified; 1 on an unfetchable tarball (cache untouched),
 #        install failure, npm failure, a missing cached package.json, or a version
 #        mismatch (previous copy restored). Restart OpenCode to load it.
@@ -26,7 +26,7 @@ set -u
 oc="${OPENCODE_CMD:-opencode}"
 npm_cmd="${NPM_CMD:-npm}"
 thrum_cmd="${THRUM_CMD:-thrum}"
-secs="${OPENCODE_REFRESH_TIMEOUT:-120}"
+secs="${OPENCODE_REFRESH_TIMEOUT:-600}"
 
 tag="${OPENCODE_DIST_TAG:-}"
 if [ -z "$tag" ]; then

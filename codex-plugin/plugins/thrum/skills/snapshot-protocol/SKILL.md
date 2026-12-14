@@ -24,7 +24,7 @@ thrum agent worktree --authoritative
 ```
 
 ```bash
-(set -o pipefail; thrum whoami --json | jq -er '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")')
+thrum whoami --field name
 ```
 
 Use the first command's path to create the restart directory in that worktree.

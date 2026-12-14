@@ -215,7 +215,7 @@ New in v0.10.0:
 New in v0.9.2:
 - Role configuration system — `thrum-configure-roles` answers
   persist under a new `role_config` top-level key in `.thrum/config.json`
-  (per-role autonomy + scope + rendered_hash; top-level schema_version).
+  (per-role Role Prompt Mode, JSON key "autonomy", + scope + rendered_hash; top-level schema_version).
   `thrum roles refresh` regenerates `.thrum/role_templates/<role>.md` from
   saved answers + the shipped templates embedded in the binary.
   `thrum prime` surfaces three drift hints: `roles.config.migration`
@@ -938,7 +938,7 @@ All commands accept these flags:
   thrum permissions status [agent] [--json]
     Per local agent (or the one named): the resolved permission set with the deciding layer, the files
     written, "restart to pick up" when the set now differs from the one the last launch wrote, and report
-    lines (rules that could not be written, rules left out, a setting ignored without Pro, a box-wide
+    lines (rules that could not be written, rules left out, a box-wide
     allow list not in force, a launch that skipped writing files because the pane directory is not the
     registered worktree, a role bundle's permissions.json that is malformed (bundle_permissions_invalid,
     ignored) or names unknown ids (bundle_unknown_ids)). Read-only; Free. The roster warning on agent list is empty after a daemon restart
@@ -946,18 +946,18 @@ All commands accept these flags:
 
   thrum permissions set <name> <allow|deny> [--role R|--runtime T|--agent A]
   thrum permissions unset <name> [--role R|--runtime T|--agent A]
-    Change one choice at one level (default: all agents). Pro (agent_permissions.edit).
+    Change one choice at one level (default: all agents). Pro (autonomy.customize).
     A bad id or choice prints a warning and is stored as given.
 
   thrum permissions editors add|remove <agent>
-    Agents on the list may edit permissions; only the owner changes the list. Pro.
+    Deprecated: the list is stored but not enforced; any local agent or user may edit permissions. Pro.
 
   thrum permissions custom add --command <text> [--tool shell|read|edit|write|web|mcp] [--note <text>]
   thrum permissions custom add --prose <text> [--note <text>]
   thrum permissions custom remove <custom:id>
     Add or remove your own rule. The id is custom:<12 hex> derived from the text, so adding the same text twice
     changes nothing. Then allow or deny it with permissions set <custom:id>. Remove also clears its choices.
-    Pro (agent_permissions.edit). Warnings (chained commands, a rule that repeats a built-in entry, a command
+    Pro (autonomy.customize). Warnings (chained commands, a rule that repeats a built-in entry, a command
     that will be left out of rules files, a tool no runtime renders today) never refuse the add.
 
   thrum permissions import [--dry-run] [--pick <row_id,...>|--all] [--role R|--runtime T|--agent A]
@@ -967,7 +967,7 @@ All commands accept these flags:
     Bare import and --dry-run write nothing and print the rows with their row ids; --pick or --all imports
     (default level: all agents). The row id is stable for the same rule. Deny wins: a rule found as both allow and
     deny is stored once as deny, and a stored deny is never replaced by an imported allow (a warning says so).
-    Pro (agent_permissions.edit); agents must be on the editors list.
+    Pro (autonomy.customize).
 
   thrum permissions denied report <command> [--note <text>]
   thrum permissions denied list [--limit N]
@@ -980,14 +980,41 @@ All commands accept these flags:
     20000 lines are read); --json carries hidden and older_lines.
   thrum permissions denied ignore <command>
   thrum permissions denied add <command> (--role R|--runtime T|--all)
-    Pro (agent_permissions.edit); agents must be on the editors list. ignore hides the command from the list
+    Pro (autonomy.customize). ignore hides the command from the list
     (the log keeps every line). add denies the command prefix at that level: a built-in entry with the same
     shell rule is denied, otherwise a custom entry is created and denied. An agent level is refused.
+
+  thrum permissions pending [--agent <id>] [--json]
+    Free, read-only. List permission prompts agents are blocked on (agent, session, rule, command text, human
+    hold). Calls permissions.pending {agent_id?}; command text is empty and human hold false until the nudge
+    store records them.
+
+### Autonomy Profiles
+
+  Autonomy profiles (strict, standard, trusted, custom:<slug>) are assigned to scopes. A scope is all,
+  role:<role>, runtime:<name>, os:<platform>, box:<daemon id> or agent:<agent id>. Not to be confused with the
+  Role Prompt Mode (role_config.roles.<role>.autonomy) or the orchestration review cadence (orchestration.default_autonomy).
+
+  thrum autonomy list | show <profile>
+  thrum autonomy effective <agent>
+  thrum autonomy status
+  thrum autonomy export
+    Free, read-only (autonomy.profiles_list, profile_get, effective, bindings_list + permissions.status, export).
+    effective shows the profile, the deciding scope per rule and honesty notes; status shows the stored
+    assignments and which agents need a restart.
+
+  thrum autonomy assign <scope> <profile>
+    Replace the profile at that scope (autonomy.binding_set). Free for a built-in profile at all, role or agent;
+    Pro (autonomy.customize) for custom profiles and the runtime, os and box scopes.
+
+  thrum autonomy clone <from> <slug> [--label <name>]
+  thrum autonomy import <file>
+    Pro (autonomy.customize): clone into custom:<slug>; import a snapshot made by export. All take --json.
 
   Local RPCs for permission rules (Unix socket and local web UI):
     Free: permissions.catalog, permissions.get, permissions.status, permissions.denied_report {command, note},
     permissions.denied_list {limit}.
-    Pro (agent_permissions.edit): permissions.set, permissions.unset, permissions.editors_set,
+    Pro (autonomy.customize): permissions.set, permissions.unset, permissions.editors_set,
     permissions.custom_add, permissions.custom_remove, permissions.import_scan (read-only),
     permissions.import_apply {row_ids, level, name}, permissions.denied_ignore {command},
     permissions.denied_add {command, level, name}.
@@ -2425,7 +2452,7 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   # Configure worktrees base path (affects `thrum worktree create`)
   # Edit .thrum/config.json:
   #   "worktrees": { "base_path": "/abs/path/to/worktrees", "beads_enabled": true, "thrum_enabled": true }
-  #   "orchestration": { "merge_target": "main", "default_autonomy": "end_only" }
+  #   "orchestration": { "merge_target": "main", "default_autonomy": "end_only" }  (default_autonomy is the orchestration review cadence: per_epic | end_only)
 
   # Issue tracker per project: top-level "tracker" key, "beads" or "native" (thrum issue); fleet-synced.
   #   thrum config set tracker native          # or beads; "" clears. Always stamps _meta, even for an equal value.
@@ -2676,7 +2703,7 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
     "tracker": "native",                     // issue tracker: "beads" | "native" (thrum issue); fleet-synced; absent = resolved from evidence (see below)
     "orchestration": {                       // v0.8.0: used by the orchestrator role
       "merge_target": "main",                // branch for final merge after all epics complete
-      "default_autonomy": "end_only"         // "per_epic" (approve each epic) | "end_only"
+      "default_autonomy": "end_only"         // "per_epic" (approve each stage) | "end_only"  -- the orchestration review cadence, not an autonomy profile
     },
     "restart": {
       "max_lines": 200,                      // max transcript lines for agent resurrect (default 200)

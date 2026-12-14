@@ -35,6 +35,8 @@
 
 set -uo pipefail
 
+PRIME_COMMAND="${THRUM_SESSIONSTART_PRIME_COMMAND:-/thrum:prime}"
+
 # SessionStart time budget. ONE absolute Unix-seconds deadline for ALL Thrum
 # work this hook starts, derived from the harness hook timeout (15s)
 # minus a 2s margin, so the hook finishes and prints its own fallback before
@@ -122,7 +124,7 @@ fi
 if [ -z "$AGENT_ID" ]; then
   # No agent registered — preserve historical nudge so the user/agent
   # knows to prime manually after registration.
-  echo "Run /thrum:prime to load your session context, identity, and any restart snapshots."
+  echo "Run $PRIME_COMMAND to load your session context, identity, and any restart snapshots."
   exit 0
 fi
 
@@ -276,7 +278,7 @@ if [ "$PRIME_DONE" -ne 1 ]; then
   if [ -z "$PRIME_OUTPUT" ]; then
     # Prime failed (daemon down, slow, etc.) — fall back to the manual
     # nudge so session start never blocks on a broken thrum.
-    echo "Run /thrum:prime to load your session context, identity, and any restart snapshots."
+    echo "Run $PRIME_COMMAND to load your session context, identity, and any restart snapshots."
     if [ -n "$PRIME_ERR_LINE" ]; then echo "(Last \`thrum prime\` error: ${PRIME_ERR_LINE})"; fi
     echo "(Auto-injection failed — daemon may be unreachable. Run \`thrum daemon status\` to check.)"
     if [ -n "$BUDGET_NOTE" ]; then echo "$BUDGET_NOTE"; fi
@@ -421,7 +423,7 @@ append_to DIRECTIVE '>'$'\n'
 if [ -n "$SPLIT_FIRST_LINE" ]; then
   append_to DIRECTIVE '> **The briefing was SPLIT — only its inline part is below.** Do not treat it as the full briefing; your first action is the SPLIT line at the top of this output.'$'\n'
 else
-  append_to DIRECTIVE '> **Do NOT run `/thrum:prime` or `thrum prime` — the full briefing is already in your context below.**'$'\n'
+  append_to DIRECTIVE "> **Do NOT run \`$PRIME_COMMAND\` or \`thrum prime\` — the full briefing is already in your context below.**"$'\n'
 fi
 append_to DIRECTIVE '> Only invoke them manually if this hook fell through to a degraded "auto-injection failed" notice.'$'\n'
 if [ "$LIGHT_MODE" -eq 1 ]; then

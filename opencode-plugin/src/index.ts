@@ -1,6 +1,7 @@
 import type { Plugin, PluginModule } from "@opencode-ai/plugin"
 import { installAssets, installPermissions } from "./installer.js"
 import { autoSnapshotHooks } from "./hooks/auto-snapshot.js"
+import { idleReminder } from "./hooks/idle-reminder.js"
 import { toolHooks } from "./hooks/tool-hooks.js"
 
 const TOOL_MAPPING = `
@@ -40,13 +41,20 @@ const server: Plugin = async (ctx) => {
   }
 
   const tools = toolHooks({ directory: ctx.directory, worktree: ctx.worktree })
+  const snapshots = autoSnapshotHooks(ctx.worktree, undefined, (err) => {
+    void ctx.client.app.log({
+      body: { service: "opencode-thrum", level: "error", message: `auto snapshot hook: ${String(err)}` },
+    }).catch(() => {})
+  })
+  const remind = idleReminder(ctx.worktree === "/" ? ctx.directory : ctx.worktree)
 
   return {
-    ...autoSnapshotHooks(ctx.worktree, undefined, (err) => {
-      void ctx.client.app.log({
-        body: { service: "opencode-thrum", level: "error", message: `auto snapshot hook: ${String(err)}` },
-      }).catch(() => {})
-    }),
+    ...snapshots,
+    event: async (input) => {
+      // Pane delivery can wait for idle. Let OpenCode finish processing the event.
+      void remind(input)
+      await snapshots.event?.(input)
+    },
     "tool.execute.before": tools.before,
     "tool.execute.after": tools.after,
     "experimental.chat.system.transform": async (
