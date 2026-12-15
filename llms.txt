@@ -1275,7 +1275,7 @@ All commands accept these flags:
 
 ### Sending Text or Keys to a Tmux Pane
 
-  thrum tmux send <target> "<text>"
+  thrum tmux send <target> "<text>" [--confirm-submission]
   thrum tmux send <target> --command restart_snapshot
   thrum tmux send <target> --keys K1,K2,...
 
@@ -1283,10 +1283,12 @@ All commands accept these flags:
     and submits with Enter in one call. The named command requests the runtime's
     registered restart snapshot command. Both use the agent queue and can wait
     behind an active command. A bare local session receives text without Enter.
-    Follow with --keys Enter to submit.
+    Follow with --keys Enter to submit. Pass --confirm-submission to wait within
+    the RPC lifetime for positive runtime submission evidence.
 
     Text exit status:
       0  Delivered, accepted by the runtime, or queued behind an active command.
+         With --confirm-submission, exit 0 requires positive submission evidence.
       1  Error. For a managed agent, a single non-whitespace character sent
          as text is refused with "no dialog present; key not sent" if the pane
          check confirms no dialog. With a dialog present and an active or
@@ -1297,6 +1299,10 @@ All commands accept these flags:
       4  VERDICT UNKNOWN if Enter may not have been sent, or UNCONFIRMED
          if preset submit keys were sent but no runtime turn was observed.
          Inspect the pane before retrying.
+      6  QUEUED PENDING (non-failure). With --confirm-submission, the RPC
+         deadline expired while the command was still queued waiting to
+         dispatch (`queued_pending`); the command ID is printed. Check queue
+         status later; do not resend.
 
     Answer a visible modal with --keys and the option displayed in the pane.
     Examples:
