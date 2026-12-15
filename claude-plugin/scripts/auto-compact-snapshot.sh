@@ -276,7 +276,10 @@ auto_snapshot_deliver() (
   thrum tmux send --confirm-submission -- "$tmux_session" \
     "Thrum generated an auto-compact snapshot. Read $output in full. Do not blindly re-read files already summarized there. Before acting on a Next Action, check your queue, recent messages, and git (for example, git merge-base --is-ancestor <tip> origin/<project-branch>) to verify whether it is already done, then resume." \
     >> "$AUTO_STATE/cli.log" 2>&1 || rc=$?
-  if [ "$rc" -ne 0 ]; then
+  if [ "$rc" -eq 6 ]; then
+    printf '%s Claude auto-compact snapshot (%s): follow-up send queued pending delivery (rc=%s); check queue status later\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$AUTO_ID" "$rc" >> "$AUTO_STATE/cli.log" || true
+  elif [ "$rc" -ne 0 ]; then
     auto_snapshot_failure "follow-up unconfirmed" "tmux send exited with rc=$rc"
   fi
 )

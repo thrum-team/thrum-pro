@@ -26,13 +26,13 @@ not docs.
 ## Kind taxonomy
 
 - `session_summary` — what shipped in a session
-- `arch_decision` — long-lived architectural decision; can be superseded later
+- `arch_decision` — long-lived architectural decision
 - `current_state` — point-in-time state snapshot; expires fast
 - `epic_status` — one row of open epics or active work
 - `worktree_status` — one worktree-table row; expires per session
 - `stable_infra` — long-lived infrastructure entry
 - `resume_snapshot` — per-agent restart blob (scope=agent)
-- `agent_rule` — rule or preference for future sessions (scope=role or scope=project)
+- `agent_rule` — rule or preference for future sessions (scope=role, scope=project, or scope=agent for personal rules)
 - `research_note` — a verified research finding (see the cite-stamp rule below)
 - `comment` — comment on a parent memory (`child_of: <parent-id>`)
 
@@ -62,16 +62,16 @@ only.
 
 ### Session-start enumeration of role-rules
 
+`thrum prime` (including `prime --light`) delivers role-scoped memories automatically into your per-agent pointer
+block. To enumerate or narrow them manually:
+
 ```bash
 thrum memory list --zoom oneline --kind agent_rule --scope role
+thrum memory search --kind agent_rule --scope role --tag <slug>
 ```
 
 `--scope role` infers your role from the daemon identity binding; no qualifier is needed. To narrow by tag, use `search`
-(`list` has no tag filter):
-
-```bash
-thrum memory search --kind agent_rule --scope role --tag <slug>
-```
+(`list` has no tag filter).
 
 ### Topic-driven recall
 
@@ -139,17 +139,23 @@ lost response and you get the same outcome. A stale revision means the memory ch
 
 ### Canonical write command
 
-Compose real prose in a file or heredoc, never double-quoted inline:
+Compose real prose via a quoted heredoc (`--stdin <<'EOF'`), `--body-file`, or `@file`, never double-quoted inline.
+On `create`, `edit`, `write decide add|enhance`, `record-session`, and `sync-section`, `--stdin` and `--body-file` fill
+`--full` (mutually exclusive with `--full`); `--short` and `--full` also accept `@path` or `-` (stdin; `--short -` and
+`--full -`/`--stdin` cannot both read stdin):
 
 ```bash
 cat > /tmp/memory-body.md <<'EOF'
-<body — rule + Why + How to apply, or finding + cites>
+<short body — rule + Why + How to apply, or finding + cites>
 EOF
 thrum memory create --kind <K> --scope <S> \
   --title "<short prose title — what this entry says>" \
   --oneline "<one-line summary, ≤280 bytes>" \
   --short "@/tmp/memory-body.md" \
-  --tag <slug-or-keyword> [--tag <additional-tag>]
+  --tag <slug-or-keyword> [--tag <additional-tag>] \
+  --stdin <<'EOF'
+<full body — optional deeper context and citations>
+EOF
 ```
 
 `--kind`, `--title` and `--oneline` are required (the daemon rejects a create without them). `--short` and `--full` are
@@ -233,9 +239,21 @@ thrum memory search --tag feature-watcher-substrate --limit 10
 
 Module installs use `--tag mod-<module-name> --tag <slug>` so they do not overwrite user entries that share a slug.
 
-Pointer-block tags: `thrum prime` writes a per-agent personal pointer block (capped at 100 pointers or 16 KiB) with
-your `personal` (`--scope agent --tag personal`) memories followed by active `role:<role>` memories for major roles
-(`coordinator`, `orchestrator`, `implementer`, `brainstormer`, `researcher`), deduplicated by ID.
+### Group taxonomy (6 groups)
+
+| Group | Tag | Scope | Delivery |
+| --- | --- | --- | --- |
+| `ROLE` | `group:role-<role>` | `role` | Auto-attached on `--scope role`; delivered in pointer block on `prime` / `prime --light` |
+| `MERGE-KING` | `group:merge-king` | `role` | Trunk-landing rules; delivered in pointer block to `coordinator` agents on `prime` / `prime --light` |
+| `GATE` | `group:role-gate-runner` | `role` | Gate-runner and gate-supervising rules; delivered to `gate-runner` agents on `prime` / `prime --light` |
+| `REPO` | `group:repo:<repo>` | `project` | Repository-specific rules; queried on demand |
+| `BOX` | `group:box:<box>` | `project` | Box-shared facts; `MEMORY.md` holds box facts only and references the record, never duplicates it |
+| `PERSONAL` | `group:personal` | `agent` | Personal rules for one agent (pair with `--tag personal` for pointer-block delivery); never in `MEMORY.md` |
+
+Pointer-block tags: `thrum prime` (including `prime --light`) writes a per-agent personal pointer block (capped at 100
+pointers or 16 KiB) with your `personal` (`--scope agent --tag personal`) memories followed by active
+`group:role-<role>` (and legacy `role:<role>` for major roles, plus `group:merge-king` for `coordinator`) memories,
+deduplicated by ID.
 
 ### Scope
 
@@ -248,7 +266,9 @@ your `personal` (`--scope agent --tag personal`) memories followed by active `ro
 | `agent`   | Private rules or notes for this agent instance    | Only this agent (by agent_id)                                           |
 | `project` | Shared knowledge across all agents in the project | Every agent in the project                                              |
 
-For role-rules, always use `--scope role`.
+For role-rules, always use `--scope role` (auto-attaches `group:role-<role>` and delivers to every agent of that role on
+next `prime` including `prime --light`). For personal rules, use `--scope agent --tag group:personal --tag personal`
+(never store personal rules in `MEMORY.md`).
 
 Agent-scope search is namesake-safe: a qualified `agent_id` (`name@daemon`) matches both `name@daemon` and legacy bare
 `name` rows while excluding `name@other-daemon`; a bare `name` matches only bare `name` rows.
@@ -338,24 +358,23 @@ thrum memory search --tag substrate --kind arch_decision   # one tag per query
 thrum memory show thrum-mem-01EXAMPLE00000000000000000
 thrum memory edit <id> --short @newshort.md                # changed-zoom embeddings re-queue
 thrum memory edit <id> --add-tag v0.11 --rm-tag draft
-thrum memory link <new-id> supersedes <old-id>
 thrum memory link <child-id> child_of <parent-id>
 ```
 
-Edits, supersedes, deletes, edge changes and history walks are covered in `memory-maintenance`.
+Edits, deletes, edge changes and history walks are covered in `memory-maintenance`.
 
 ## Default-safe behaviors
 
 - `--limit 10` by default for search. Memory bodies are much larger than messages; `--limit 25` or higher is an explicit
   opt-in.
-- `status=active` is the default filter. Use `--status all` to include superseded and purged entries.
+- `status=active` is the default filter. Use `--status "*"` to include purged entries (`superseded` is retired).
 - Scope is an assembly filter, not access control. `memory.search` returns matches in every scope unless `--scope` is
   passed. Scope only decides which memories the default assembler folds into an agent's prime context.
 
 ## When you need more
 
 - RAG, `--near` queries, complex predicate stacks, pagination, and MEM-001..010 hint codes: `memory-search-advanced`.
-- Edit, delete, supersede, edges, hierarchy, comments, history, undelete and hard delete: `memory-maintenance`.
+- Edit, delete, edges, hierarchy, comments, history, undelete and hard delete: `memory-maintenance`.
 - Moving a MEMORY.md entry's full text into a memory record: `memory-to-thrum-pointer`.
 
 ## First-time setup

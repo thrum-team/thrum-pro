@@ -36,34 +36,38 @@ The topic file carries `thrum_memory: <ID>` in its frontmatter; find it with
 
 Keep the 🔴 only on entries that already have it.
 
-### Personal, role-wide, or box-wide
+### Personal, role-wide, repo, or box-wide
 
 Decide this first, for each entry. The `personal` and
 `indexed_in:runtime_memory` tags are exclusive: a record carries one of them.
+`MEMORY.md` holds **BOX FACTS ONLY** (box-shared): a `group:box:<box>` record is
+only referenced from `MEMORY.md` by pointer line, never duplicated inline, and
+personal rules never live in `MEMORY.md`.
 
-| The entry is                                   | Helper flag         | Tag                         | Scope               | Index line                                                           |
-| ---------------------------------------------- | ------------------- | --------------------------- | ------------------- | -------------------------------------------------------------------- |
-| Yours alone: your own habits and working notes | `--personal`        | `personal`                  | `agent`             | none                                                                 |
-| Needed by every agent with your role           | — (create directly) | `role:<role>`               | `role` or `project` | none                                                                 |
-| Needed by every agent on this machine          | `--box-wide`        | `indexed_in:runtime_memory` | `project`           | yes, in the shared index (coordinator-only on shared-index runtimes) |
+| The entry is                                           | Helper flag         | Tag(s)                                                                 | Scope     | Index line                                                           |
+| ------------------------------------------------------ | ------------------- | ---------------------------------------------------------------------- | --------- | -------------------------------------------------------------------- |
+| Yours alone: your own personal rules and habits        | `--personal`        | `group:personal`, `personal`                                           | `agent`   | none                                                                 |
+| Needed by every agent with your role                   | — (create directly) | `group:role-<role>` (auto-attached), `group:merge-king` (coordinators) | `role`    | none                                                                 |
+| Specific to one repository                             | — (create directly) | `group:repo:<repo>`                                                    | `project` | none                                                                 |
+| Box-shared facts needed by every agent on this machine | `--box-wide`        | `group:box:<box>`, `indexed_in:runtime_memory`                         | `project` | yes, in the shared index (coordinator-only on shared-index runtimes) |
 
-- `thrum prime` writes a per-agent personal pointer block (capped at 100
-  pointers or 16 KiB, whichever is smaller) containing your `personal`
-  (`--scope agent --tag personal`) memories followed by active `role:<role>`
-  memories (for major roles: `coordinator`, `orchestrator`, `implementer`,
-  `brainstormer`, `researcher`), deduplicated by ID. Add no index line for
-  these.
-- A box-wide memory reaches agents through its index line, so the line is
-  required. On runtimes whose auto-memory keys on the main checkout across
-  worktrees (such as Claude Code's `MEMORY.md`), the shared index belongs
-  exclusively to the `coordinator` role; other roles do not receive its report
-  and do not edit it.
+- `thrum prime` (including `prime --light`) writes a per-agent personal pointer
+  block (capped at 100 pointers or 16 KiB, whichever is smaller) containing your
+  `personal` (`--scope agent --tag personal`) memories followed by active
+  `group:role-<role>` (and legacy `role:<role>` for major roles, plus
+  `group:merge-king` for `coordinator`) memories, deduplicated by ID. Add no
+  `MEMORY.md` index line for personal or role rules.
+- A box-wide memory (`group:box:<box>`) reaches agents on the box through its
+  index line, so the line is required. On runtimes whose auto-memory keys on the
+  main checkout across worktrees (such as Claude Code's `MEMORY.md`), the shared
+  index belongs exclusively to the `coordinator` role and holds box facts only;
+  other roles do not receive its report and do not edit it.
 - A record that carries both `personal` and `indexed_in:runtime_memory` is
   treated as `personal`: an index report never asks for a line for it.
 - A record keeps the scope it was created with. Tag an existing one with
-  `thrum memory edit <ID> --add-tag personal` (or `--add-tag role:<role>`). A
-  tag does not change scope: an agent-scoped record cannot become box-wide, so
-  create a new record for it.
+  `thrum memory edit <ID> --add-tag group:personal --add-tag personal` (or
+  `--add-tag group:role-<role>`). A tag does not change scope: an agent-scoped
+  record cannot become box-wide, so create a new record for it.
 
 ### Writing the trigger
 
@@ -106,18 +110,20 @@ Then do step 6 by hand. The manual steps below are what the helper does.
    `thrum-mem-` ID, `thrum memory show <ID> --format body --zoom full` and
    compare.
 3. If there is none, create one. Write the body to a scratch file first, then
-   pass it with `@file`, so the shell never rewrites it:
+   pass it with `@file`, `--body-file`, or `--stdin <<'EOF'` (on `create`,
+   `edit`, and `write decide`, `--stdin` / `--body-file` / `--full -` all fill
+   `--full` shell-safely):
 
    ```bash
    # personal
    thrum memory create --kind agent_rule --scope agent \
      --title "<topic file name>" --oneline "<trigger>" \
-     --full @"$SCRATCH/body.md" --tag claude-memory --tag personal --json
+     --full @"$SCRATCH/body.md" --tag claude-memory --tag personal --tag group:personal --json
 
-   # box-wide
+   # box-wide (referenced from MEMORY.md, never duplicated)
    thrum memory create --kind agent_rule --scope project \
      --title "<topic file name>" --oneline "<trigger>" \
-     --full @"$SCRATCH/body.md" --tag claude-memory --tag indexed_in:runtime_memory --json
+     --full @"$SCRATCH/body.md" --tag claude-memory --tag indexed_in:runtime_memory --tag group:box:<box> --json
    ```
 
    Use `--kind lesson` for a habit or lesson rather than a rule.
@@ -167,7 +173,7 @@ is not a mistake: leave it where it is.
 
 | Finding                 | Meaning                                                                           | Do                                                                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `WRONG line N`          | the line points to a memory that is superseded, purged, archived or unknown       | repoint it when the memory was superseded and its successor is clear; otherwise leave it and tell the owner (below)                     |
+| `WRONG line N`          | the line points to a memory that is purged, archived or unknown                   | repoint it to the replacement record when clear; otherwise leave it and tell the owner (below)                                          |
 | `CHECK line N`          | the line's text differs from the memory's text (`memory says:`)                   | replace the text before `→` with the memory's text; keep the ID                                                                         |
 | `MISSING <text> → <id>` | a box-wide memory has no line in this runtime's file                              | add the line ``- <text> → `<id>` `` to this file; the memory may already be in another runtime's index, and the same line fixes it here |
 | `STRAY line N`          | the line holds an ID that the report could not read as a pointer                  | read the line; if it is meant as a pointer, rewrite it as ``- <trigger> → `<id>` ``, otherwise leave it                                 |
@@ -191,20 +197,20 @@ as it is. In your report, say which files you changed and which you left.
 
 For a `WRONG` line:
 
-- Superseded memory: find the memory that replaced it. `thrum memory show` does
-  not render edges, so search for it with `thrum memory search` on the old
-  memory's text. If exactly one active memory plainly replaces it, repoint the
-  line: put the successor's ID after `→` and its text before it, written the way
-  the old line was written. If you cannot tell which memory replaced it, treat
-  the line as the next case.
-- Purged, `not found`, or archived with no successor: you cannot repoint the
+- Replaced memory: find the replacement memory with `thrum memory search` on the
+  old memory's text. If one active memory plainly replaces it, repoint the line:
+  put the replacement's ID after `→` and its text before it, written the way the
+  old line was written. If you cannot tell which memory replaced it, treat the
+  line as the next case.
+- Purged, `not found`, or archived with no replacement: you cannot repoint the
   line. Leave it in place and change nothing. The report keeps listing it at
   each fresh start. Tell the owner, who decides whether to remove it.
 
 ### Rules
 
-- Never delete a topic file, a thrum memory or an index entry. This skill only
-  adds records and shortens lines.
+- Before deleting a memory (`thrum memory delete`), repoint or remove any
+  `MEMORY.md` and topic-file references to its ID. When converting or tidying an
+  index report, never delete an index entry without owner confirmation.
 - Never merge two entries into one line or one record.
 - Never reword the full text. It is copied exactly.
 - Do not convert the FORMAT CONTRACT header or the hook warning at the top of

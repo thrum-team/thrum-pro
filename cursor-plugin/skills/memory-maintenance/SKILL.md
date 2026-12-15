@@ -1,6 +1,6 @@
 ---
 name: memory-maintenance
-description: "Update, supersede, delete, recover, or audit existing thrum memory entries, edges, and hierarchy."
+description: "Check current rule, edit in place, delete, recover, or audit existing thrum memory entries, edges, and hierarchy."
 version: "0.11.0"
 license: "Apache-2.0"
 ---
@@ -15,16 +15,22 @@ license: "Apache-2.0"
 
 ```bash
 cat > /tmp/memory-edit-body.md <<'EOF'
-<updated body>
+<updated short body>
 EOF
 thrum memory edit <id> --short "@/tmp/memory-edit-body.md"
+thrum memory edit <id> --full --stdin <<'EOF'
+<updated full body>
+EOF
 thrum memory edit <id> --title "<updated title>"
 thrum memory edit <id> --add-tag <new-tag>      # repeatable; --rm-tag removes
 ```
 
-`edit` needs the memory.substrate entitlement; `delete` and `unlink` do not. Adding or removing `personal` or
-`role:<role>` tags updates inclusion in the per-agent personal pointer block (capped at 100 pointers or 16 KiB) on the
-next `thrum prime`.
+`--short` and `--full` accept literal text, `@file`, or `-` (stdin); `--stdin` and `--body-file` fill `--full` (mutually
+exclusive with `--full`; `--short -` and `--full -`/`--stdin` cannot both read stdin).
+
+`edit` needs the memory.substrate entitlement; `delete` and `unlink` do not. Adding or removing `personal`,
+`group:role-<role>`, `role:<role>`, or `group:merge-king` tags updates inclusion in the per-agent personal pointer
+block (capped at 100 pointers or 16 KiB) on the next `thrum prime` (including `prime --light`).
 
 Every edit writes a history record. The daemon keeps the prior version:
 
@@ -36,14 +42,18 @@ thrum memory history <id> --diff      # unified field-level diff of each edit
 | Situation | Action |
 | --- | --- |
 | Small correction (typo, clarification, tag refinement) | **Edit**: keeps the identity and records the change in history |
-| The fact has changed but the topic is still relevant | **Edit**: same topic, evolving content |
-| The entry is superseded by a fundamentally different fact | **Supersede**: write a new entry, delete the old one, and link `supersedes` |
+| The rule or fact changed or grew a timeline | **Check current rule & edit in place**: read the full memory and linked/same-topic entries, rewrite to the current rule (`thrum memory edit`) |
+| The entry is obsolete or replaced | **Edit in place or delete**: merge current points into the kept entry or delete (`thrum memory delete`) after repointing/removing any `MEMORY.md` and topic-file refs |
 
 For research notes, a stale `Verified:` stamp is handled by the researcher protocol in your role preamble: re-check the
-cited paths, then edit the entry to replace the stamp, or supersede it when the claims have drifted. For role-rules,
-staleness is event-driven: when your behavior is corrected or policy changes, edit the entry and update its `Why:` line.
+cited paths, then edit the entry to replace the stamp, or delete it when the note is obsolete. For role-rules,
+staleness is event-driven: when your behavior is corrected or policy changes, edit the entry in place and update its
+`Why:` line.
 
 ## Deletion
+
+Before deleting an entry, repoint or remove any references to its ID in `MEMORY.md` (box-shared index) and topic files
+(remove stale `thrum_memory:` or index pointer lines).
 
 Soft delete is the default. The entry is marked deleted and kept in the store, recoverable through the tombstone
 protocol:
@@ -52,7 +62,7 @@ protocol:
 thrum memory delete <id>
 ```
 
-Soft-deleted entries drop out of default search. Show them with `--include-purged` or `--status all`. Edges stay in
+Soft-deleted entries drop out of default search. Show them with `--status "*"` (or `--status purged`). Edges stay in
 place.
 
 Hard purge is irreversible. It removes the row, tags, edges and full-text shadow, and authorizes JSONL compaction on the
@@ -67,9 +77,8 @@ Use hard purge only when the body must be physically removed: credentials or cus
 that recorded clearly wrong content the team agrees should leave no trace, or a legal requirement. Everything else gets
 one of these instead:
 
-- Edit with the corrected content. The audit trail keeps the original.
-- Supersede with a new entry. The old one moves to `status=superseded`.
-- Soft delete. The audit trail stays.
+- Edit in place with the corrected content. The audit trail keeps the original.
+- Soft delete after repointing or removing `MEMORY.md` and topic-file refs. The audit trail stays.
 
 The audit trail is the reason memory exists beside ad-hoc notes. A hard purge removes it.
 
@@ -118,40 +127,28 @@ The projection keeps `created_at` (first event), `updated_at` (latest), `created
 
 | Kind | Meaning | Use |
 | --- | --- | --- |
-| `supersedes` | A replaces B. Adding the edge also sets `B.status=superseded`. | A new `arch_decision` overrides an older one; a consolidated summary replaces several stale ones |
 | `child_of` | A is a sub-piece of B. Forms a tree; single parent. | A `worktree_status` row under a `session_summary`; a `comment` under its parent |
 | `related_to` | A and B share context; symmetric and advisory. | Two `arch_decision`s touching one subsystem |
 | `derived_from` | A was generated or distilled from B. | A short summary derived from the full body |
 
-Edge kinds are an open string. New kinds need no schema change.
+Edge kinds accepted for new links are `child_of`, `related_to`, and `derived_from` (retired edge kinds cannot be linked;
+historical edges can still be unlinked with `thrum memory unlink`).
 
 ```bash
-thrum memory link <a> supersedes <b>
 thrum memory link <child> child_of <parent>
-thrum memory unlink <a> supersedes <b>
+thrum memory link <a> related_to <b>
+thrum memory unlink <child> child_of <parent>
 ```
 
-**Read semantics are status-driven.** Adding a supersede edge writes the superseded entry's status in addition to the
-edge. Default assembly and search filter on `status=active`. The answer to "is this memory current" is always the status
-field, never an edge walk.
+**Read semantics are status-driven.** Default assembly and search filter on `status=active`.
 
-**Unlinking a supersede does not restore the old entry.** The edge goes, but `status=superseded` stays. To undo a
-supersede, do both steps:
+**Cycles.** `child_of` and `derived_from` are acyclic: a bounded depth-first search at write time rejects a cycle. The
+bound is `memory.limits.edge_depth` (default 32). A chain past the bound returns `ErrMemoryEdgeChainTooDeep` with the
+chain length, the limit, and a hint to consolidate or raise the limit. `related_to` is undirected, so cycles are
+allowed.
 
-```bash
-thrum memory unlink <new-id> supersedes <old-id>
-thrum memory edit <old-id> --status active
-```
-
-To keep the historical link but surface the old entry, run only the `--status active` edit and leave the edge.
-
-**Cycles.** `supersedes`, `child_of` and `derived_from` are acyclic: a bounded depth-first search at write time rejects
-a cycle. The bound is `memory.limits.edge_depth` (default 32). A chain past the bound returns
-`ErrMemoryEdgeChainTooDeep` with the chain length, the limit, and a hint to consolidate with `supersedes` or raise the
-limit. `related_to` is undirected, so cycles are allowed.
-
-**Plurality.** `child_of` allows one parent per memory. The other kinds allow many: a consolidation can supersede
-several entries, and a summary can derive from several sources.
+**Plurality.** `child_of` allows one parent per memory. The other kinds allow many: a summary can derive from several
+sources.
 
 **Comments.** A comment is a memory of kind `comment`:
 
@@ -176,7 +173,7 @@ shared tag (the parent's slug) and walk with `thrum memory search --tag <slug>`.
 
 ## Related
 
-- Writing new entries, including supersedes: `thrum-memory`.
+- Writing new entries and reading the current-rule protocol: `thrum-memory`.
 - Advanced search: `memory-search-advanced`.
 - Your role's memory section in its role preamble: the researcher's cite-stamp and staleness protocol, the coordinator's
   and implementer's write triggers.
