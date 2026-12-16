@@ -250,10 +250,23 @@ Module installs use `--tag mod-<module-name> --tag <slug>` so they do not overwr
 | `BOX` | `group:box:<box>` | `project` | Box-shared facts; `MEMORY.md` holds box facts only and references the record, never duplicates it |
 | `PERSONAL` | `group:personal` | `agent` | Personal rules for one agent (pair with `--tag personal` for pointer-block delivery); never in `MEMORY.md` |
 
-Pointer-block tags: `thrum prime` (including `prime --light`) writes a per-agent personal pointer block (capped at 100
-pointers or 16 KiB) with your `personal` (`--scope agent --tag personal`) memories followed by active
-`group:role-<role>` (and legacy `role:<role>` for major roles, plus `group:merge-king` for `coordinator`) memories,
-deduplicated by ID.
+Pointer-block delivery: `thrum prime` (including `prime --light`) writes a per-agent personal pointer block into that
+agent's own worktree (the coordinator's worktree is the repo root), with a one-line summary in `thrum prime` output. It
+loads at the next session and is not written for an agent with no matching memories and no existing block. Contents are
+your `personal` (`--scope agent --tag personal`) memories followed by active `group:role-<role>` (and legacy
+`role:<role>` for major roles, plus `group:merge-king` for `coordinator`) memories, deduplicated by ID, newest first,
+capped at 100 pointers or 16 KiB (200 pointers or 32 KiB for `coordinator`), whichever is smaller. `MEMORY.md` is a
+separate, box-shared layer that `thrum prime` does not write.
+
+Per-runtime target file (relative to the agent's worktree):
+
+- `claude`: `CLAUDE.local.md`
+- `codex`: `AGENTS.override.md`
+- `opencode`: `.opencode/thrum-personal.md` (via `opencode.json` instructions)
+- `cursor`: `.cursor/rules/thrum-personal.mdc`
+- `copilot`: `.github/instructions/thrum-personal.instructions.md`
+- `antigravity`: `GEMINI.md`
+- `muse`: `.agents/memory` (named files)
 
 ### Scope
 

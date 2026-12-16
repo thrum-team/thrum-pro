@@ -30,7 +30,8 @@ exclusive with `--full`; `--short -` and `--full -`/`--stdin` cannot both read s
 
 `edit` needs the memory.substrate entitlement; `delete` and `unlink` do not. Adding or removing `personal`,
 `group:role-<role>`, `role:<role>`, or `group:merge-king` tags updates inclusion in the per-agent personal pointer
-block (capped at 100 pointers or 16 KiB) on the next `thrum prime` (including `prime --light`).
+block (capped at 100 pointers or 16 KiB; 200 pointers or 32 KiB for `coordinator`) on the next `thrum prime`
+(including `prime --light`).
 
 Every edit writes a history record. The daemon keeps the prior version:
 

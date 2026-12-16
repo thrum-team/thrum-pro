@@ -52,11 +52,21 @@ personal rules never live in `MEMORY.md`.
 | Box-shared facts needed by every agent on this machine | `--box-wide`        | `group:box:<box>`, `indexed_in:runtime_memory`                         | `project` | yes, in the shared index (coordinator-only on shared-index runtimes) |
 
 - `thrum prime` (including `prime --light`) writes a per-agent personal pointer
-  block (capped at 100 pointers or 16 KiB, whichever is smaller) containing your
-  `personal` (`--scope agent --tag personal`) memories followed by active
-  `group:role-<role>` (and legacy `role:<role>` for major roles, plus
-  `group:merge-king` for `coordinator`) memories, deduplicated by ID. Add no
-  `MEMORY.md` index line for personal or role rules.
+  block into that agent's own worktree (the coordinator's worktree is the repo
+  root), with a one-line summary in `thrum prime` output. It loads at the next
+  session and is not written for an agent with no matching memories and no
+  existing block. Contents are your `personal` (`--scope agent --tag personal`)
+  memories followed by active `group:role-<role>` (and legacy `role:<role>` for
+  major roles, plus `group:merge-king` for `coordinator`) memories, deduplicated
+  by ID, newest first, capped at 100 pointers or 16 KiB (200 pointers or 32 KiB
+  for `coordinator`), whichever is smaller. Target file per runtime (relative to
+  the agent's worktree): `claude` -> `CLAUDE.local.md`, `codex` ->
+  `AGENTS.override.md`, `opencode` -> `.opencode/thrum-personal.md` (via
+  `opencode.json` instructions), `cursor` -> `.cursor/rules/thrum-personal.mdc`,
+  `copilot` -> `.github/instructions/thrum-personal.instructions.md`,
+  `antigravity` -> `GEMINI.md`, `muse` -> `.agents/memory` (named files). Add no
+  `MEMORY.md` index line for personal or role rules; `MEMORY.md` is a separate,
+  box-shared layer that `thrum prime` does not write.
 - A box-wide memory (`group:box:<box>`) reaches agents on the box through its
   index line, so the line is required. On runtimes whose auto-memory keys on the
   main checkout across worktrees (such as Claude Code's `MEMORY.md`), the shared
