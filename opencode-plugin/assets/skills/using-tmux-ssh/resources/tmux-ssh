@@ -942,7 +942,8 @@ no_server_proof() {
 # another dir (every verb refuses it).
 # Legacy sessions (the unhashed pre-upgrade name ts_<host>, no option): a driver ADOPTS one only when its OWN ref names it.
 # Refs live per TMUX_SSH_DIR, so one dir cannot enumerate another dir's refs; ownership is therefore recorded on the
-# tmux side. adopt_legacy appends the adopting dir to @tmux_ssh_dirs (newline-separated list of every adopting dir) and
+# tmux side. adopt_legacy appends the adopting dir to @tmux_ssh_dirs (list of every adopting dir joined by DIRS_SEP, a
+# printable separator: tmux show-options -v prints control characters such as newline as '_' under a non-UTF-8 locale) and
 # sets @tmux_ssh_dir only when it is still unset. If the list ever holds more than one distinct dir, the session is
 # AMBIGUOUS (two drivers both think it is theirs): every dir REFUSES kill/abort and the typing verbs, with nothing
 # changed; read-only status/read/attach keep working so the operator can confirm who owns the running command. The
@@ -962,11 +963,12 @@ require_tmux_options() { # die unless tmux is >= 2.9 (a development build such a
     die "tmux >= 2.9 is required (session ownership is recorded in @options); found '$v'. Upgrade tmux. Nothing was changed." 1
   fi
 }
+DIRS_SEP=' <|> '
 adopt_legacy() { # record this dir as an adopter of the legacy session (idempotent); fail closed if it cannot be recorded
   local cur rec
   cur=$(tmux -L "$SOCKET" show-options -qv -t "$PTGT" @tmux_ssh_dirs 2>/dev/null)
-  case $'\n'"$cur"$'\n' in *$'\n'"$OWNER_DIR"$'\n'*) ;; *)
-    tmux -L "$SOCKET" set-option -t "$PTGT" @tmux_ssh_dirs "${cur:+$cur$'\n'}$OWNER_DIR" >/dev/null 2>&1 \
+  case "${DIRS_SEP}${cur}${DIRS_SEP}" in *"${DIRS_SEP}${OWNER_DIR}${DIRS_SEP}"*) ;; *)
+    tmux -L "$SOCKET" set-option -t "$PTGT" @tmux_ssh_dirs "${cur:+$cur$DIRS_SEP}$OWNER_DIR" >/dev/null 2>&1 \
       || die "cannot record ownership of legacy session $SESSION; nothing was changed" 125 ;;
   esac
   rec=$(tmux -L "$SOCKET" show-options -qv -t "$PTGT" @tmux_ssh_dir 2>/dev/null)
@@ -974,14 +976,13 @@ adopt_legacy() { # record this dir as an adopter of the legacy session (idempote
 }
 session_owner_check() { # 0 = ours or absent; 1 = foreign (sets OWNER_REC, OWNER_TARGET, OWNER_AMBIG)
   has_session || return 0
-  local rec dirs n
+  local rec dirs
   OWNER_TARGET="$SESSION"
   if [ "$SESSION" = "$LEGACY_SESSION" ]; then   # only when this dir's ref names it (see adopt above)
     adopt_legacy
     dirs=$(tmux -L "$SOCKET" show-options -qv -t "$PTGT" @tmux_ssh_dirs 2>/dev/null)
-    n=$(printf '%s\n' "$dirs" | grep -c .)
-    if [ "$n" -gt 1 ]; then
-      OWNER_AMBIG=1; OWNER_REC=$(printf '%s' "$dirs" | tr '\n' ' ' | sed 's/ $//; s/ /, /g'); return 1
+    if [ "$dirs" != "${dirs#*"$DIRS_SEP"}" ]; then   # more than one adopter
+      OWNER_AMBIG=1; OWNER_REC=${dirs//"$DIRS_SEP"/, }; return 1
     fi
   fi
   rec=$(tmux -L "$SOCKET" show-options -qv -t "$PTGT" @tmux_ssh_dir 2>/dev/null)

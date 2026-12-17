@@ -46,6 +46,12 @@
         "timeout": 15
       }
     ],
-    "preCompact": []
+    "preCompact": [
+      {
+        "type": "command",
+        "command": "${CURSOR_PLUGIN_ROOT}/scripts/pre-compact-snapshot.sh",
+        "timeout": 5
+      }
+    ]
   }
 }

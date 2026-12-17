@@ -257,11 +257,18 @@ fi
 # compaction happened, which is exactly why the pane nudge block above
 # exists — this skip is solely about the listener-liveness check below, not
 # about whether the agent gets nudged.
-TMUX_SESSION=$(THRUM_AGENT_ID="$AGENT_ID" \
+TMUX_SESSION=$(THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" \
   thrum whoami --field tmux_session 2>/dev/null) || TMUX_SESSION=""
 # $TMUX counts too: a claude started by hand inside tmux runs in a pane even
 # without a tmux_session identity field.
 if [ -n "$TMUX_SESSION" ] || [ -n "${TMUX:-}" ]; then
+  exit 0
+fi
+
+# Skip listener check for one-shot headless sessions (e.g. `claude -p`).
+HEADLESS_ONE_SHOT=$(THRUM_NAME="${AGENT_ID%%@*}" THRUM_AGENT_ID="$AGENT_ID" \
+  thrum whoami --field headless_one_shot 2>/dev/null) || HEADLESS_ONE_SHOT="false"
+if [ "$HEADLESS_ONE_SHOT" = "true" ]; then
   exit 0
 fi
 

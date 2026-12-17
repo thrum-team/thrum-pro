@@ -39,6 +39,9 @@ test("plugin does not register a shell.env identity hook; stray identity.json le
 
     // Control: the server really registered its hooks (a non-empty result).
     assert.equal(typeof hooks["tool.execute.before"], "function")
+    assert.equal(typeof hooks["experimental.session.compacting"], "function")
+    assert.equal(typeof hooks.event, "function")
+    assert.equal(hooks["experimental.compaction.autocontinue"], undefined)
 
     // The identity hook must not be registered at all.
     assert.equal(hooks["shell.env"], undefined)

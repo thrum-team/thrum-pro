@@ -19,7 +19,7 @@ command or surface that produced it.
 Load the `diagnosing-fleet-and-daemon` skill for daemon down, connection
 refused, dial unix, database locked, or an agent that looks dead.
 
-- Run `thrum status` from the affected worktree and record the socket or
+- Run `thrum daemon status` from the affected worktree and record the socket or
   database error if status fails.
 - Record the affected daemon or host and the last operation that worked. For an
   apparently dead agent, include its qualified name.

@@ -9,8 +9,8 @@ description:
 ## Thrum - Git-Backed Multi-Agent Coordination (Messaging, Groups, Shared Context)
 
 Run `thrum prime` for full session context (auto-injected by the SessionStart
-hook; also fires on post-compact resume). PreCompact is not registered — use
-`$thrum:thrum-compact` to save a snapshot before deliberately compacting.
+hook; also fires on post-compact resume). Use `$thrum:thrum-compact` to save a
+manual snapshot before deliberately compacting.
 
 If the prime output was truncated, read the full briefing, page by page (the
 briefing file if a path was printed); a second prime cannot redeliver your
@@ -87,7 +87,7 @@ $thrum:thrum-load-context                      Restore session after compaction 
 thrum tmux start                     Launch agent session (create+launch+prime+attach)
 thrum tmux status                    Show managed sessions with state
 thrum tmux connect                   Attach to running session (interactive picker)
-thrum tmux restart <name>            Restart session with context snapshot
+thrum tmux restart <name> --resume   Resume session (no warning needed; see `thrum config list-role-models` for --model/--effort); without --resume, warn agent to save context via thrum:restart first — never a plain restart without one of these
 thrum tmux kill <name>               Tear down session
 thrum tmux create <session> --name <n> --role <r> --module <m> --cwd <path>   Create + register agent
 thrum tmux quickstart <session> --name <n> --role <r> --module <m> --cwd <path>   Alias for tmux create
@@ -167,8 +167,8 @@ It calls `thrum wait` (blocking) and returns when messages arrive. See
 - `thrum prime` gathers identity, team, inbox, git context, sync health
 - SessionStart hook auto-runs `thrum prime` on session start (including
   post-compact resume)
-- PreCompact is NOT registered — run `$thrum:thrum-compact` to save a restart
-  snapshot deliberately before compacting
+- Claude Code starts a fallback snapshot at PreCompact when a fresh manual
+  snapshot is unavailable for that compaction
 - **After compaction:** resume from the Resume Plan in the injected
   `# Previous Session Context`; check your personal state with
   `thrum state list` and your committed work with `thrum queue list`

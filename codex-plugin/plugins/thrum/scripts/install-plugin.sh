@@ -25,8 +25,7 @@
 # Environment overrides:
 #   THRUM_INSTALL_REF        Git ref to install (default: main)
 #   THRUM_INSTALL_REPO       Repo source (default: "thrum-team/thrum-pro")
-#                            Plugin installs come from the public thrum-pro
-#                            marketplace, never from thrum-team/thrum-pro.
+#                            Plugin installs come from the public thrum-pro marketplace.
 #
 # Idempotent: safe to run multiple times. Re-running pulls the latest revision
 # of the configured ref and re-stages the cache.
@@ -144,8 +143,8 @@ elif grep -q "^\\[marketplaces.${MARKETPLACE_NAME}\\]" "${CONFIG}"; then
   say "Marketplace ${MARKETPLACE_NAME} already registered; pulling latest revision."
   run_codex "codex plugin marketplace upgrade" codex plugin marketplace upgrade "${MARKETPLACE_NAME}"
 else
-  say "Registering marketplace ${MARKETPLACE_NAME} from ${REPO}..."
-  run_codex "codex plugin marketplace add" codex plugin marketplace add "${REPO}"
+  say "Registering marketplace ${MARKETPLACE_NAME} from ${REPO} (ref ${REF})..."
+  run_codex "codex plugin marketplace add" codex plugin marketplace add "${REPO}" --ref "${REF}"
 fi
 
 # The marketplace operation above is the first step that may prune old cache

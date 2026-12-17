@@ -36,7 +36,7 @@ var_dir="${5:-}"
 agent_name="${agent_id%%@*}"
 NUDGE_WINDOW_SECS=1800
 build_text() {
-  text="ACTION REQUIRED: You have $count unread message(s). Run \`thrum inbox --unread\` now to read and respond to them. Then mark them read: \`thrum message read <id> [<id>...]\` for the ids shown, or \`thrum message read --all\` (dry run) followed by \`thrum message read --all --force\` to clear everything — so this hook doesn't fire again on old messages."
+  text="ACTION REQUIRED: You have $count unread message(s) for $agent_id. Run \`thrum inbox --unread\` now to read and respond to them. Then mark them read: \`thrum message read <id> [<id>...]\` for the ids shown, or \`thrum message read --all\` (dry run) followed by \`thrum message read --all --force\` to clear everything — so this hook doesn't fire again on old messages."
 }
 sha256_text() {
   if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum | cut -d' ' -f1
@@ -92,7 +92,7 @@ marker_write() {
 send_nudge() {
   local rc=0 inbox fresh marker="" set_hash="" now=""
   command -v jq >/dev/null 2>&1 || return 0
-  inbox=$(cd "$project_dir" 2>/dev/null && THRUM_AGENT_ID="$agent_id" thrum inbox --unread --json 2>/dev/null) || return 0
+  inbox=$(cd "$project_dir" 2>/dev/null && THRUM_NAME="${agent_id%%@*}" THRUM_AGENT_ID="$agent_id" thrum inbox --unread --json 2>/dev/null) || return 0
   fresh=$(printf '%s' "$inbox" | jq -r '.unread // 0' 2>/dev/null) || return 0
   case "$fresh" in ''|*[!0-9]*) return 0 ;; esac
   [ "$fresh" -gt 0 ] || return 0
@@ -103,7 +103,7 @@ send_nudge() {
     marker=""
   fi
   build_text
-  (cd "$project_dir" 2>/dev/null; THRUM_AGENT_ID="$agent_id" thrum tmux send "$agent_name" "$text" >/dev/null 2>&1) || rc=$?
+  (cd "$project_dir" 2>/dev/null && THRUM_NAME="${agent_id%%@*}" THRUM_AGENT_ID="$agent_id" thrum tmux send "$agent_name" "$text" >/dev/null 2>&1) || rc=$?
   case "$rc" in
     0|3|4) [ -z "$marker" ] || marker_write ;;
     *) echo "thrum stop-nudge-pane.sh: tmux send rc=${rc} for ${agent_name}; nudge not delivered" >&2 ;;

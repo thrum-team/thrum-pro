@@ -1,17 +1,19 @@
 ---
 name: history-search
 description:
-  "Use whenever you are asked to remember or recall anything from earlier
-  sessions or today - remember when/what, do you remember, what did we decide
-  about X, earlier today, last time we, search your history, what did agent X
-  say or do, how did we fix this, has anyone seen this error - and before saying
-  I don't know. Use this INSTEAD of grepping .jsonl transcript files. Searches
-  via thrum transcript search across one agent, a group of agents or every agent
-  on the box; returns a short cited answer or NOT FOUND."
+  "Use for a past decision, confirm a fact, what did we decide, who did X,
+  remember or recall, do you remember, last time we, how did we fix this, has
+  anyone seen this error, and before saying I do not know. Also before you state
+  a past decision, ruling or agreement as fact, write one into a plan or
+  dispatch, or call a file, branch, rule or artifact old, duplicate or unused.
+  Delegate to the history-search agent; do not search inline. Use before any
+  codebase or file search for a question about the past. Never grep .jsonl
+  transcript files. Searches one agent, a group of agents or every agent on the
+  box; returns a short cited answer or NOT FOUND."
 # source: claude-plugin/skills/history-search/SKILL.md
 ---
 
-## Recalling Past Work Across Agent History
+## Answering Questions About the Past From Agent History
 
 Ask a cheap sub-agent instead of searching yourself: it runs several full-text
 queries, reads the best windows and returns a short answer with citations, so
@@ -20,15 +22,22 @@ Pro licence. Syntax and flags: the `transcript-search` skill.
 
 ### When
 
-- 'Remember ...' or 'do you remember ...': search history first with this skill,
-  or run `thrum transcript search` directly for a one-line lookup. Never grep,
-  cat or jq the raw `.jsonl` session files: they are unindexed, slow and hit
-  regex limits.
+- 'Remember ...' or 'do you remember ...': search via this skill; run
+  `thrum transcript search --count` directly only for a yes/no existence check.
+  Never grep, cat or jq the raw `.jsonl` session files: they are unindexed, slow
+  and hit regex limits.
 - Before saying you do not know something that may have come up before.
 - A decision, cause, fix, flag or error from earlier work: "what did we decide
   about X", "has anyone seen this error", "last time we", "how did we fix this".
 - What an agent, a group of agents or anyone on the box said or did about a
   topic.
+- Unprompted, before you state a past decision, ruling or agreement as fact, or
+  write it into requirements, a plan or a dispatch.
+- Unprompted, when two sources disagree about a fact or you notice you are
+  unsure of one.
+- Unprompted, before you call a file, branch, rule or artifact old, duplicate,
+  unused or already decided: find who made it, when, why and whether later work
+  used it.
 
 Not for the current code (read it) or anything already in this conversation.
 
@@ -37,7 +46,9 @@ Not for the current code (read it) or anything already in this conversation.
 Plugin agents (Claude, Cursor): dispatch the `history-search` agent with the
 question and a scope: one agent, `a,b`, a worktree, or all. Read
 `thrum config list-role-models`, use the history-search row if present, else the
-researcher row, and pass that model explicitly when dispatching.
+researcher row, and pass that model explicitly when dispatching. Dispatch the
+agent on the smallest model available in your runtime: it is a simple
+deterministic search and needs little reasoning.
 
 Runtimes without plugin agents: spawn your cheapest-tier agent, pinned
 explicitly per `choosing-subagent-models`, with `resources/search-prompt.md`

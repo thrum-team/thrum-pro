@@ -38,6 +38,42 @@
 
 set -uo pipefail
 
+# SessionStart time budget. ONE absolute Unix-seconds deadline for ALL Thrum
+# work this hook starts, derived from the harness hook timeout (15s)
+# minus a 2s margin, so the hook finishes and prints its own fallback before
+# the harness kills it. Every stage (prime, readiness wait, retry, preamble
+# probe) draws from the REMAINING budget. Exported once and inherited
+# unchanged by every thrum child (whoami, prime --light, prime); never renewed.
+HOOK_BUDGET_SECS=13
+case "${THRUM_SESSIONSTART_DEADLINE:-}" in
+  ''|*[!0-9]*) THRUM_SESSIONSTART_DEADLINE=$(( $(date +%s) + HOOK_BUDGET_SECS )) ;;
+esac
+export THRUM_SESSIONSTART_DEADLINE
+BUDGET_NOTE=""
+
+hook_budget_left() { printf '%s' $(( THRUM_SESSIONSTART_DEADLINE - $(date +%s) )); }
+hook_log() { printf 'thrum SessionStart hook: %s\n' "$*" >&2; }
+
+# Wait until the daemon reports this agent's session as registered
+# (`thrum whoami --json`: source == "daemon" and a non-empty session_id), in
+# short steps bounded by the remaining budget. Returns 0 when registered, 1
+# when the budget ran out first.
+wait_for_session_registered() {
+  local who
+  if ! command -v jq >/dev/null 2>&1; then
+    if [ "$(hook_budget_left)" -gt 2 ]; then sleep 1; fi
+    return 1
+  fi
+  while [ "$(hook_budget_left)" -gt 1 ]; do
+    who=$(thrum whoami --json 2>/dev/null || true)
+    if printf '%s' "$who" | jq -e '(.source == "daemon") and ((.session_id // "") != "")' >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  return 1
+}
+
 # Project doesn't use thrum — silent no-op.
 if ! command -v thrum >/dev/null 2>&1; then
   exit 0
@@ -83,9 +119,20 @@ AGENT_MODULE="${AGENT_MODULE//\`/}"
 # leaves room, then keep the LAST stderr line for the fallback text.
 PRIME_ERR=$(mktemp 2>/dev/null) || PRIME_ERR=/dev/null
 PRIME_OUTPUT=$(thrum prime 2>"$PRIME_ERR" || true)
-if [ -z "$PRIME_OUTPUT" ] && { [ -z "${THRUM_SESSIONSTART_DEADLINE:-}" ] || [ $(( $(date +%s) + 1 )) -lt "$THRUM_SESSIONSTART_DEADLINE" ]; }; then
-  sleep 1
-  PRIME_OUTPUT=$(thrum prime 2>"$PRIME_ERR" || true)
+if [ -z "$PRIME_OUTPUT" ]; then
+  # Wait for the daemon to report the session registered (bounded by the
+  # remaining budget), then retry once.
+  if [ "$(hook_budget_left)" -gt 1 ]; then
+    if ! wait_for_session_registered; then
+      hook_log "daemon did not report the session registered before the retry (budget left $(hook_budget_left)s)"
+    fi
+  fi
+  if [ "$(hook_budget_left)" -ge 1 ]; then
+    PRIME_OUTPUT=$(thrum prime 2>"$PRIME_ERR" || true)
+  else
+    hook_log "SessionStart time budget exhausted; not retrying thrum prime"
+    BUDGET_NOTE="(SessionStart time budget ran out before the briefing loaded. Run \`thrum prime\` yourself now.)"
+  fi
 fi
 PRIME_ERR_LINE=""
 if [ -z "$PRIME_OUTPUT" ]; then
@@ -99,6 +146,7 @@ if [ -z "$PRIME_OUTPUT" ]; then
   echo "Run /thrum:prime to load your session context, identity, and any restart snapshots."
   if [ -n "$PRIME_ERR_LINE" ]; then echo "(Last \`thrum prime\` error: ${PRIME_ERR_LINE})"; fi
   echo "(Auto-injection failed — daemon may be unreachable. Run \`thrum daemon status\` to check.)"
+  if [ -n "$BUDGET_NOTE" ]; then echo "$BUDGET_NOTE"; fi
   exit 0
 fi
 
@@ -114,7 +162,20 @@ fi
 BRIEFING_SPLIT_MARKER='<!-- thrum:briefing-split -->'
 BRIEFING_INLINE_MAX=9000
 PREAMBLE_NOTICE='Your role preamble was loaded into your system prompt at launch; do not read it again unless it was re-rendered since.'
-(set -o pipefail; perl -MPOSIX=setpgid -e '$p=fork // exit 1; $p or do { defined setpgid(0,0) or exit 1; exec @ARGV or exit 1 }; $SIG{ALRM}=sub { kill "KILL", -$p, $p }; alarm 1; waitpid($p,0) == $p or exit 1; exit($? != 0)' thrum agent preamble-in-prompt "$AGENT_ID" </dev/null 2>/dev/null | cmp -s - <(printf '%s\n' "$PREAMBLE_NOTICE")) || PREAMBLE_NOTICE=""
+PREAMBLE_ALARM=$(( THRUM_SESSIONSTART_DEADLINE - $(date +%s) ))
+if [ "$PREAMBLE_ALARM" -gt 4 ]; then PREAMBLE_ALARM=4; fi
+if [ "$PREAMBLE_ALARM" -ge 1 ]; then
+  _pre_out=$(perl -MPOSIX=setpgid -e '$p=fork // exit 1; $p or do { defined setpgid(0,0) or exit 1; exec @ARGV or exit 1 }; $SIG{ALRM}=sub { kill "KILL", -$p, $p }; alarm '"$PREAMBLE_ALARM"'; waitpid($p,0) == $p or exit 1; exit($? != 0)' thrum agent preamble-in-prompt "$AGENT_ID" </dev/null 2>/dev/null)
+  _pre_rc=$?
+  if [ "$_pre_rc" -ne 0 ]; then
+    hook_log "preamble-in-prompt failed or timed out after ${PREAMBLE_ALARM}s (rc=$_pre_rc); falling back to reading the preamble from disk"
+  fi
+else
+  _pre_rc=1
+  _pre_out=""
+  hook_log "SessionStart time budget exhausted; skipping preamble-in-prompt, falling back to reading the preamble from disk"
+fi
+if [ "$_pre_rc" -ne 0 ] || [ "$_pre_out" != "$PREAMBLE_NOTICE" ]; then PREAMBLE_NOTICE=""; fi
 SPLIT_FIRST_LINE=""
 if [ "$(printf '%s' "$PRIME_OUTPUT" | LC_ALL=C wc -c | tr -d ' ')" -gt "$BRIEFING_INLINE_MAX" ]; then
   _split_wrapped=$'\n'"$PRIME_OUTPUT"$'\n'

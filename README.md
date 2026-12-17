@@ -40,25 +40,27 @@ matching section below.
 
 ---
 
-## New in 1.2.1
+## New in 1.2.2
 
-**Fixes and smaller additions on top of 1.2.0.**
+**Autonomy profiles and permissions.** Permissions are one resolved policy shared by all
+seven runtimes (Claude, Antigravity, Codex, Cursor, OpenCode, Copilot and Muse). New
+`thrum autonomy` commands, `permissions pending`, and an Autonomy settings area in the web
+UI show and edit what each agent may do. Changes are written only when you apply them, and
+`thrum prime` reports out-of-date permissions.
 
-- Messages from the iPhone app go straight to the agent's pane, as from the web page.
-- Conversation history loads completely in the web page and the iPhone app.
-- Claude agents finish going to sleep again, and launches accept Claude Code's newer
-  folder-trust prompt.
-- Agents search past conversations when asked to remember something, including on
-  connected machines.
-- The Mac app activates Pro and renews its licence automatically.
-- Memory alerts look only at agent processes, and on Linux use a percentage of free
-  memory (configurable in Settings).
+**Safer defaults.** `rm -rf` is denied by default on every runtime; read-only `git -C`,
+`scp`, `rsync`, `ssh` and similar everyday commands are allowed.
 
-**Change to check:** the web page now accepts connections only from localhost on
-Thrum's own port. If you reach it through your own SSH tunnel, use the same port
-number on both ends.
+**Issues and fleet views.** An Issues page in the web UI and an Issues tab in the iPhone app
+(free). A Fleet Topology map under Settings, Peering, and `thrum peer topology` from the CLI.
+Paired peers can share issues with `can_share_issues`.
 
-1.2.1 makes no database change.
+**Snapshots and notifications.** `thrum context auto-snapshot` saves a restart snapshot
+automatically on every runtime. The Mac app sends native notifications for unread messages
+addressed to you.
+
+Plus moved-agent tracking, short ID prefixes, daemon start progress, memory improvements and
+many fixes. See the v1.2.2 release notes for the full list.
 
 ---
 
@@ -396,7 +398,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.1 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.2 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

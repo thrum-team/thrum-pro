@@ -84,14 +84,14 @@ Live facts move to `thrum state`, work to `thrum queue`, and session history to 
    thrum state set --kind <kind> --scope <scope> --value '<json>' --method by_effect
    ```
 
-2. **Work.** Reconcile your queue. Add each in-flight, blocked or pending item, then set its status. Drop only done
-   bundles you do not keep for this session.
+2. **Work.** Reconcile your queue. Add each in-flight, blocked or pending item, then set its status. `thrum queue done`
+   auto-drops a bundle when all items are done or none exist; use `drop` to discard a bundle that still has open items.
 
    ```bash
    thrum queue list
    thrum queue add --title "<title>" --ref bead:<id>
    thrum queue start <bundle-id>    # or: thrum queue block <bundle-id>, thrum queue done <bundle-id>
-   thrum queue drop <bundle-id>
+   thrum queue drop <bundle-id>     # discard a bundle that still has open items
    ```
 
 3. **Session history.** Once, for the session being closed:

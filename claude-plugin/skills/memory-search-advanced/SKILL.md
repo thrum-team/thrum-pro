@@ -22,8 +22,10 @@ Query:
   giving both positional and --grep is refused as ambiguous)
 
 Identity / structure:
-  --kind <kind>, --tag <tag> (SINGLE tag per query), --scope project|agent|role,
-  --status <status> ("*" for any; default active)
+  --kind <kind>, --tag <tag> (SINGLE tag per query; e.g. group:role-<role>,
+  group:merge-king, group:repo:<repo>, group:box:<box>, group:personal),
+  --scope project|agent|role,
+  --status <status> ("*" for any; default active; superseded is retired)
 
 Text:
   --grep <terms> (full-text MATCH over title + body_oneline/short/full;
@@ -46,6 +48,9 @@ Output formats: `table` (default), `ids`, `oneline`, `short`, `full`, `json`.
 Tag-set OR is NOT expressible in one query — `--tag` takes a single tag. For OR
 semantics, run one search per tag and merge.
 
+Agent-scope search is namesake-safe: a qualified `agent_id` (`name@daemon`) matches both `name@daemon` and legacy bare
+`name` rows while excluding `name@other-daemon`; a bare `name` matches only bare `name` rows.
+
 ## DESIGNED — NOT YET SHIPPED (do not use)
 
 The original memory-search design specifies a wider predicate surface that the
@@ -57,8 +62,7 @@ the eventual search-surface implementer, NOT as usable commands:
 --id, --kinds (multi-kind), --subkind, --agent / --author, --pinned,
 --tags-any (tag-set OR),
 --since-created, --since-updated, --until,
---parent <id>, --supersedes <id>, --superseded-by <id>,
---related-to <id>, --derived-from <id>,
+--parent <id>, --related-to <id>, --derived-from <id>,
 --grep-field <oneline|short|full|title>, --regex,
 --near-id <id>, --near-limit N
 ```
@@ -205,12 +209,12 @@ thrum memory search \
   --limit 25
 ```
 
-Example: every superseded session summary that touched a given epic, paged:
+Example: every active or purged session summary that touched a given epic, paged:
 
 ```bash
 thrum memory search \
   --kind session_summary \
-  --status superseded \
+  --status "*" \
   --tag epic-thrum-abc \
   --sort updated_at_desc \
   --limit 50 --offset 0

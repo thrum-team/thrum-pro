@@ -97,7 +97,10 @@ REPO=$(
   thrum agent worktree --authoritative 2>/dev/null
 ) || { echo "ERROR: cannot authoritatively resolve your worktree via the daemon. Refusing to fall back to cwd/git-toplevel — that would risk silently saving this snapshot to the wrong repo. Check daemon connectivity and retry."; exit 1; }
 [ -n "$REPO" ] || { echo "ERROR: thrum agent worktree --authoritative returned empty"; exit 1; }
-AGENT=$(set -o pipefail; thrum whoami --json | jq -r '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")') || { echo "ERROR: agent not registered"; exit 1; }
+if ! AGENT=$(thrum whoami --field name) || [ -z "$AGENT" ]; then
+  echo "ERROR: agent not registered"
+  exit 1
+fi
 [ -n "$AGENT" ] || { echo "ERROR: empty agent_id"; exit 1; }
 mkdir -p "${REPO}/.thrum/restart"
 SNAPSHOT="${REPO}/.thrum/restart/${AGENT}.md"
@@ -164,7 +167,10 @@ REPO=$(
   thrum agent worktree --authoritative 2>/dev/null
 ) || { echo "ERROR: cannot authoritatively resolve your worktree via the daemon. Refusing to fall back to cwd/git-toplevel — that would risk silently resuming from the wrong repo's snapshot. Check daemon connectivity and retry."; exit 1; }
 [ -n "$REPO" ] || { echo "ERROR: thrum agent worktree --authoritative returned empty"; exit 1; }
-AGENT=$(set -o pipefail; thrum whoami --json | jq -r '(.name // "" | select(. != "")) // ((.agent_id // "") | split("@")[0] // "") | select(. != "")') || { echo "ERROR: agent not registered"; exit 1; }
+if ! AGENT=$(thrum whoami --field name) || [ -z "$AGENT" ]; then
+  echo "ERROR: agent not registered"
+  exit 1
+fi
 [ -n "$AGENT" ] || { echo "ERROR: empty agent_id"; exit 1; }
 SESSION_RAW=$(thrum whoami --field tmux_session)
 SESSION=${SESSION_RAW%%:*}

@@ -7,6 +7,13 @@
         "bash": "./scripts/memory-pointer.sh --out additional",
         "timeoutSec": 5
       }
+    ],
+    "preCompact": [
+      {
+        "type": "command",
+        "bash": "./scripts/pre-compact-snapshot.sh",
+        "timeoutSec": 5
+      }
     ]
   }
 }
