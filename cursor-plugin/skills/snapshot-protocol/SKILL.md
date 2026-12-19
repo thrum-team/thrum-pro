@@ -4,6 +4,7 @@ description: "Compose a comprehensive restart, compact, or sleep snapshot using 
 ---
 
 # Snapshot Composition Protocol
+
 This is the canonical source-of-truth for snapshot composition discipline.
 Invoke this skill to compose a snapshot, then take the variant-specific
 terminal action.
@@ -134,7 +135,7 @@ Numbered `§1.` through `§16.`. Each section names a concern; write as prose, a
 §11. Pipeline state — DAG of artifacts (brainstorm → plan → impl → review) with current cursor
 §12. Pre-restart artifacts on disk — durable handoff manifest (table: artifact / path / status)
 §13. Anticipated Q&A — questions restart-you or downstream implementer will ask, pre-answered
-§14. References — bd IDs, commit anchors, memories, file paths, message IDs (load-bearing for transcript recon)
+§14. References — thrum issue IDs, commit anchors, memories, file paths, message IDs (load-bearing for transcript recon)
 §15. Honest unknowns — verify post-restart, do NOT fabricate
 §16. Restart-you's immediate next actions — numbered; step 1 actionable from cold start
 ```
@@ -188,7 +189,7 @@ Numbered `§1.` through `§16.`. Each section names a concern; write as prose, a
 - **§13 Anticipated Q&A.** Pre-answer questions restart-you or downstream
   implementer will ask. Format: Q (bold) + A (short). Answers cite live code so
   downstream agents don't re-derive.
-- **§14 References.** Load-bearing index: bd IDs (with one-line state), commit
+- **§14 References.** Load-bearing index: thrum issue IDs (with one-line state), commit
   anchors (with SHA + one-line claim), memory keys (with rationale for
   relevance), file paths grouped by purpose, critical message IDs (for
   transcript reconstruction).

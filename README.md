@@ -40,27 +40,29 @@ matching section below.
 
 ---
 
-## New in 1.2.2
+## New in 1.3.0
 
-**Autonomy profiles and permissions.** Permissions are one resolved policy shared by all
-seven runtimes (Claude, Antigravity, Codex, Cursor, OpenCode, Copilot and Muse). New
-`thrum autonomy` commands, `permissions pending`, and an Autonomy settings area in the web
-UI show and edit what each agent may do. Changes are written only when you apply them, and
-`thrum prime` reports out-of-date permissions.
+**One permission model for every runtime.** Claude, Antigravity, Codex, Cursor, OpenCode,
+Copilot and Muse share one permission policy. Autonomy profiles (strict, standard,
+trusted) decide what each agent may do without asking; assign them in the Autonomy
+settings or with `thrum autonomy`, and apply changes when you are ready.
 
-**Safer defaults.** `rm -rf` is denied by default on every runtime; read-only `git -C`,
-`scp`, `rsync`, `ssh` and similar everyday commands are allowed.
+**Answer prompts where you are.** Answer an agent's permission prompt inline in the web
+conversation view; the iPhone app marks agents that are waiting.
 
-**Issues and fleet views.** An Issues page in the web UI and an Issues tab in the iPhone app
-(free). A Fleet Topology map under Settings, Peering, and `thrum peer topology` from the CLI.
-Paired peers can share issues with `can_share_issues`.
+**Every agent has one home.** An agent belongs to one machine. Move it and Thrum forwards
+its messages instead of creating a duplicate; short names work across machines.
 
-**Snapshots and notifications.** `thrum context auto-snapshot` saves a restart snapshot
-automatically on every runtime. The Mac app sends native notifications for unread messages
-addressed to you.
+**Fleet management in the Mac app.** Manage SSH config and per-host tunnels from Fleet
+settings, keep your SSH passphrase in the Keychain, and install the Thrum CLI with one
+button.
 
-Plus moved-agent tracking, short ID prefixes, daemon start progress, memory improvements and
-many fixes. See the v1.2.2 release notes for the full list.
+**Issues and fleet views.** Issues in the web and iPhone apps (free), and a Topology map
+under Settings > Pairing (`thrum peer topology` from the CLI).
+
+Plus safer defaults, automatic restart snapshots, and many fixes since 1.2.0. 1.3 updates
+the database on first start and an older binary cannot read it afterwards: take a
+`thrum backup` before upgrading. See the v1.3.0 release notes for the full list.
 
 ---
 
@@ -398,7 +400,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.2 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.0 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

@@ -250,8 +250,8 @@ tag. `thrum memory search --tag <slug>` finds the entry by its concept key:
 
 ```bash
 thrum memory create --kind agent_rule --scope role \
-  --title "Implementer must use safecmd.Bd not raw exec for bd calls" \
-  --oneline "Daemon-adjacent bd invocations must use safecmd.Bd helper" \
+  --title "Implementer must use safecmd helper not raw exec for tracker calls" \
+  --oneline "Daemon-adjacent tracker invocations must use safecmd helper" \
   --short "..." \
   --tag safecmd-bd --tag daemon-discipline
 ```

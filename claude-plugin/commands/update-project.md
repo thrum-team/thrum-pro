@@ -36,7 +36,7 @@ usual token-saving justification for delegating does not apply.
    ```
 
 3. Take the **licensed path** (see Licensed Path below) only when all three hold: the output has a line
-   `license: active` exactly; it has a line starting `  tier:` whose value is `paid`, `comp`, `trial` or `enterprise`;
+   `license: active` exactly; it has a line starting `tier:` whose value is `paid`, `comp`, `trial` or `enterprise`;
    and it has no `DEVICE DEACTIVATED` line. Any other output, or a non-zero exit, prints
    `license state unknown; using the free path` and takes the **free path** (Steps 1–6). The free path skips the memory
    step; the index line in `project_state.md`'s Recent Sessions is the only session record.
@@ -65,9 +65,9 @@ to a subagent:
 cd REPO_ROOT && \
 echo "=== GIT LOG ===" && git --no-pager log --oneline -15 && \
 echo "=== GIT STATUS ===" && git branch --show-current && git status --short && \
-echo "=== BEADS STATS ===" && bd stats 2>&1 && \
-echo "=== OPEN EPICS ===" && (bd list --status=open --type=epic 2>/dev/null || echo "(none)") && \
-echo "=== READY ISSUES ===" && (bd ready -n 5 2>/dev/null || echo "(none)")
+echo "=== TRACKER STATS ===" && thrum issue stats 2>&1 && \
+echo "=== OPEN EPICS ===" && (thrum issue list --status open --type epic 2>/dev/null || echo "(none)") && \
+echo "=== READY ISSUES ===" && (thrum issue ready 2>/dev/null || echo "(none)")
 ```
 
 (Replace `REPO_ROOT` with the absolute path to the project root.)
@@ -127,8 +127,8 @@ exactly one section and returning only a verified-stale delete-list plus an
 unsure-list (unsure ⇒ keep, never delete on a guess):
 
 1. `## Current State Summary` — for each cited SHA, `git merge-base --is-ancestor <sha> origin/<merge_target>`; for each
-   cited bead, `bd show <id>`.
-2. `## Open Epics / Active Work` — `bd show` each bead ID; rows whose bead is
+   cited bead, `thrum issue show <id>`.
+2. `## Open Epics / Active Work` — `thrum issue show` each issue ID; rows whose bead is
    CLOSED are stale.
 
 Consolidate the delete-lists yourself, then fold the confirmed-stale
@@ -198,6 +198,7 @@ updating.
      sentence contains "because", "I verified", "the mechanism was", "caught
      by", or "control fired", that sentence is DERIVATION, not state, and it
      never goes in project_state.md.
+
      | Content | Destination |
      | --- | --- |
      | What changed | The one-line session index entry |
@@ -252,6 +253,7 @@ not advice you may skip:
 ### Step 6: Report What You Changed
 
 State directly (no subagent summary to relay):
+
 - Which sections were edited
 - Architecture Health: N rows dropped, N rows added, final count
 - Recent Sessions: entry count before/after (must be ≤10), and the

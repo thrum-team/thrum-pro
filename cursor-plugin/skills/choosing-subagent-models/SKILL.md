@@ -5,13 +5,13 @@ description: "Use before launching a subagent, an Agent or Task call, or an Expl
 
 # Choosing Subagent Models
 
-## Audit, review, or question? Require a file.
+## Audit, review, or question? Require a file
 
 **Every subagent you dispatch for an answer must WRITE ITS RESULT TO A FILE
 (e.g. `/tmp/<task>.md`); its reply to you is only a summary. Put this
 in the prompt.**
 
-## Pick a TIER by role/task, then resolve it for YOUR runtime. Pin every spawn.
+## Pick a TIER by role/task, then resolve it for YOUR runtime. Pin every spawn
 
 Model selection here is two steps, always in this order:
 
@@ -356,6 +356,7 @@ Pin an implementer to a model and effort that differ from the implementer row of
 Paste these verbatim into a child prompt when the work involves the named activity.
 
 --- SUB-AGENT HYGIENE ---
+
 - No kill -0, Monitor or until-loop polling.
 - No pgrep -f.
 - Kill only by a captured PID number.
@@ -367,9 +368,13 @@ Paste these verbatim into a child prompt when the work involves the named activi
 --- END SUB-AGENT HYGIENE ---
 
 --- TESTS ---
-- To prove a selector resolves, use `go test <pkg> -list '<selector>'` plus a `-list '^TestNoSuchThingAtAll$'` negative control that must list zero tests. Never `-run '<sel>' -list '.*'`.
-- `bd list -l` is --label; use `-n` for a limit.
-- A timeout with 0 FAIL is neither red nor green: classify it as a bound failure, read the panic's "running tests:" line, and re-run wider.
+
+- To prove a selector resolves, use `go test <pkg> -list '<selector>'` plus a `-list '^TestNoSuchThingAtAll$'`
+  negative control that must list zero tests. Never `-run '<sel>' -list '.*'`.
+- Use `thrum issue list`
+with `--status` / `--type` / `--parent` filters.
+- A timeout with 0 FAIL is neither red nor green: classify it as a bound failure, read the panic's "running tests:"
+  line, and re-run wider.
 --- END TESTS ---
 
 --- WORKTREE TEARDOWN & SALVAGE ---
@@ -381,10 +386,12 @@ Paste these verbatim into a child prompt when the work involves the named activi
   implementers only; brainstormer and researcher worktrees are kept.
 - Before any teardown, enumerate with both flags: `git -C <wt> status --porcelain --untracked-files=all --ignored -- .thrum`.
 - Salvage anything found to a durable path (not /tmp), one subdirectory per worktree, filenames path-flattened.
-- Never glob `.thrum/context/*.md`; salvage exact named files only, and assert no `project_state.md` landed in any salvage output.
+- Never glob `.thrum/context/*.md`; salvage exact named files only, and assert no `project_state.md` landed in any
+  salvage output.
 - Verify salvage by name set first, then `cmp` each file, with a negative control proving `cmp` detects a difference.
 - Kill the tmux session first (`thrum tmux kill <session>`), verify it is gone, then plain `git worktree remove`, never `--force`.
-- Afterwards verify by effect: gone from `git worktree list` and from disk, and every remaining live pane's cwd still resolves (`tmux list-panes -a -F '#{pane_current_path}'`, then `git rev-parse --show-toplevel` per pane).
+- Afterwards verify by effect: gone from `git worktree list` and from disk, and every remaining live pane's cwd
+  still resolves (`tmux list-panes -a -F '#{pane_current_path}'`, then `git rev-parse --show-toplevel` per pane).
 - Build the in-use protection set from live pane cwds, not from a name or registry list.
 - Report the removal count and the registry delta separately.
 --- END WORKTREE TEARDOWN & SALVAGE ---

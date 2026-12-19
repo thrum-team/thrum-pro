@@ -11,13 +11,13 @@ description:
 
 ## Choosing Subagent Models
 
-### Audit, review, or question? Require a file.
+### Audit, review, or question? Require a file
 
 **Every subagent you dispatch for an answer must WRITE ITS RESULT TO A FILE
 (e.g. `/tmp/<task>.md`); its reply to you is only a summary. Put this in the
 prompt.**
 
-### Pick a TIER by role/task, then resolve it for YOUR runtime. Pin every spawn.
+### Pick a TIER by role/task, then resolve it for YOUR runtime. Pin every spawn
 
 Model selection here is two steps, always in this order:
 
@@ -383,7 +383,7 @@ activity.
 - To prove a selector resolves, use `go test <pkg> -list '<selector>'` plus a
   `-list '^TestNoSuchThingAtAll$'` negative control that must list zero tests.
   Never `-run '<sel>' -list '.*'`.
-- `bd list -l` is --label; use `-n` for a limit.
+- Use `thrum issue list` with `--status` / `--type` / `--parent` filters.
 - A timeout with 0 FAIL is neither red nor green: classify it as a bound
   failure, read the panic's "running tests:" line, and re-run wider. --- END
   TESTS ---

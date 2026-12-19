@@ -207,8 +207,8 @@ working plan/context in an actionable shape:
   reading never catches.
 - **Optional audit-trail enhancement:** when the decision affects multiple
   future tasks or will be referenced in a PR description, record it with
-  `bd create --type=decision` so the rationale is queryable from the beads graph
-  (not just from the brainstorm markdown).
+  `thrum issue add` (type: decision) so the rationale is queryable from the
+  beads graph (not just from the brainstorm markdown).
 
 ### Anti-patterns
 

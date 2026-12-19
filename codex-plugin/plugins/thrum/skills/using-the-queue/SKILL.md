@@ -117,20 +117,20 @@ other transitions clear it.
 
 **Add work you're taking on (the normal case):**
 
-```
+```text
 thrum queue add --title "Ship the X migration"
 ```
 
 **Promote a backlog bead into active work:**
 
-```
+```text
 thrum queue add --title "Ship the X migration" --ref bead:thrum-abc12 --priority 5
 ```
 
 **Lift a SPECIFIC message you received** (special case - mainly an
 orchestrator/agent taking a dispatch it was handed):
 
-```
+```text
 thrum queue add --from-message <msg_id>
 ```
 
@@ -144,7 +144,7 @@ create yourself, use `--title`.
 **Hand work to another agent** (two steps, in this order - there is no
 one-shot):
 
-```
+```text
 thrum queue assign <bundle-id> @impl_foo      # record intent on YOUR bundle
 thrum send --to @impl_foo --stdin <<'EOF'      # actually route it
 Assigned you <bundle>: <what + refs>. Add it with: thrum queue add --from-message <this msg id>
@@ -162,7 +162,7 @@ and track it in the message thread instead.
 
 **See what an agent has on its plate:**
 
-```
+```text
 thrum queue list --agent @impl_foo --status in_progress
 ```
 
@@ -191,8 +191,8 @@ close only the bundles a check proves done, and skip the rest. Two checks only:
 - branch is an ancestor of trunk
   (`git merge-base --is-ancestor <tip> origin/<trunk>`) -> `done` (or `drop` if
   obsolete open items remain)
-- every `bead:` ref is closed (`bd show <id>`) -> `done` (or `drop` if obsolete
-  open items remain)
+- every `bead:` ref is closed (`thrum issue show <id>`) -> `done` (or `drop` if
+  obsolete open items remain)
 
 Do NOT read each bundle's full history - the sweep is those two checks against
 merged/closed state, nothing more.

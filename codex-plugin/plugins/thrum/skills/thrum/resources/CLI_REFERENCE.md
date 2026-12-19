@@ -1010,7 +1010,7 @@ reminders, script checks and delivery rules.
 
 ### memory migrate-from-bd
 
-One-shot migration utility that moves every `bd memories <prefix>` entry into a
+One-shot migration utility that moves every legacy Beads memory entry into a
 v0.11 `thrum memory` record. Runs at v0.11 ship-day, BEFORE any rc.N tag is cut
 — and, critically, **BEFORE any agent restarts or re-primes on the v0.11
 binary**. The v0.11 role preambles load role-rules from `thrum memory`

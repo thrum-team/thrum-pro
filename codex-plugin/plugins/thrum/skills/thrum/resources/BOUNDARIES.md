@@ -25,7 +25,7 @@
 **They coexist.** Use Beads to track tasks, Thrum to coordinate about them:
 
 ```bash
-bd update bd-123 --status in_progress       # Track in Beads
+thrum issue update --id issue-123 --status in_progress   # Track in thrum issue
 thrum send --to @lead --stdin <<'EOF'
 Starting bd-123
 EOF  # Announce via Thrum

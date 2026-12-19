@@ -115,7 +115,7 @@ Establish ground truth by **direct observation**, then edit:
 To document a lifecycle (create / modify / remove) correctly, walk the whole
 cycle on a disposable object and record what actually happens at each step:
 
-```
+```text
 create  -> confirm it exists, capture its ID
 stop    -> does the record persist? is the name still held?
 update  -> does it work while stopped? while running? which fields changed?
@@ -183,7 +183,7 @@ tell that unrelated work was destroyed.
 that is.** Not "source always wins." Establish direction by evidence, per
 region, before you touch anything:
 
-```
+```text
 git log -1 --format="%h %ad %s" --date=short -- <source-file>
 git log -1 --format="%h %ad %s" --date=short -- <target-file>
 git log --format="%h %ad %s" --date=short -- <target-file>   # target-only commits = at risk
@@ -193,7 +193,7 @@ Then check whether any commit touched the target **without** touching the
 source — those are direct edits to the sync target, and they are exactly what a
 sync run would erase:
 
-```
+```text
 git show --stat --format="" <sha> | grep <basename>
 ```
 

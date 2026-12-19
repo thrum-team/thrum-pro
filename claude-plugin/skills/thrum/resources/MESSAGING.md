@@ -164,7 +164,7 @@ For multi-worktree setups, see [WORKTREES.md](WORKTREES.md) for identity setup.
 thrum issue ready
 
 # Claim and announce → Beads + Thrum
-bd update bd-123 --status in_progress
+thrum issue update --id issue-123 --status in_progress
 thrum send --to @lead_agent --stdin <<'EOF'
 Starting bd-123
 EOF
@@ -175,7 +175,7 @@ Progress: auth module complete
 EOF
 
 # Complete → Beads + Thrum
-bd close bd-123 --reason "Done with tests"
+thrum issue close --id issue-123 --reason "Done with tests"
 thrum send --to @reviewer1 --stdin <<'EOF'
 bd-123 done, ready for review
 EOF
