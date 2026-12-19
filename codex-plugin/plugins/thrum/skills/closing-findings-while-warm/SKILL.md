@@ -25,7 +25,7 @@ context that made the fix cheap (the file open, the failure mode fresh in mind)
 is gone by the time anyone looks at it again, and "tracked" quietly becomes
 "dropped."
 
-**"A deferral's paper trail is not self-verifying."**
+> **"A deferral's paper trail is not self-verifying."**
 
 ### Role-differentiated resolution
 
@@ -64,7 +64,7 @@ Only defer when the legitimate-deferral bar below is fully met — and even then
 the deferral isn't done until its bead is verified to exist.
 
 **Recipient duty, not just reporter duty:** before accepting any deferral,
-independently run `bd show <id>` yourself — do not trust the reporter's
+independently run `thrum issue show <id>` yourself — do not trust the reporter's
 self-attestation that a bead was filed and confirmed. A cited bead ID is not
 evidence until the RECIPIENT, not the reporter, has confirmed it resolves.
 
@@ -81,11 +81,11 @@ design decision not yet made). "I'd rather not right now" is not independence.
 specific agent or person, and when it will be dispatched. An unowned deferral is
 a deferral to nobody.
 
-**(c) The bead exists, verified.** Create the bead, then run `bd show <id>` and
-echo the ID back in your report. A deferral is not closed by the intention to
-file a bead — it is closed by the bead existing and being confirmed to exist.
-"I'll file a follow-up" is a promise; `bd show thrum-xyz` returning the issue is
-evidence.
+**(c) The bead exists, verified.** Create the bead, then run
+`thrum issue show <id>` and echo the ID back in your report. A deferral is not
+closed by the intention to file a bead — it is closed by the bead existing and
+being confirmed to exist. "I'll file a follow-up" is a promise;
+`thrum issue show thrum-xyz` returning the issue is evidence.
 
 If any of (a)/(b)/(c) is missing, it is not a legitimate deferral — direct the
 fix now instead.
@@ -94,8 +94,8 @@ fix now instead.
 
 A fix once split off a sibling defect as a "P2 fast-follow"; the report claimed
 a bead was filed and a later snapshot carried that as settled fact, but the bead
-was never created and nobody ran `bd show` to confirm it. The paper trail read
-as closure; it wasn't.
+was never created and nobody ran `thrum issue show` to confirm it. The paper
+trail read as closure; it wasn't.
 
 This is the failure mode part (c) exists to close: verify existence with the
 tool that can prove it, not by trusting the sentence that claims it.

@@ -183,14 +183,21 @@ Restart on a number read from the pane footer, never on a felt sense.
 
 ## Failure modes
 
-- Respawning a fresh single-shot subagent for a follow-up when a named one already holds the context — `SendMessage` it; a respawn loses the context and pays the re-read.
-- A fire-and-forget "monitor until done" agent that arms a monitor and ends its turn — measured at 70 min, 122k tokens, zero output. Put the drive-to-completion clause in every dispatch.
-- The parent reading code or docs "to just check quickly" — message the subagent that already read them and ask for the one field.
+- Respawning a fresh single-shot subagent for a follow-up when a named one already holds the context — `SendMessage`
+  it; a respawn loses the context and pays the re-read.
+- A fire-and-forget "monitor until done" agent that arms a monitor and ends its turn — measured at 70 min, 122k
+  tokens, zero output. Put the drive-to-completion clause in every dispatch.
+- The parent reading code or docs "to just check quickly" — message the subagent that already read them and ask for
+  the one field.
 - One subagent handed ten tasks — partition it and dispatch the parts in parallel.
 - A spawn with no `name:` — it cannot be re-messaged. Name every spawn.
-- A spawn with no `model:` — it silently inherits your own model. Pin `model:` on every spawn, and `effort` wherever the mechanism takes it.
-- Holding a design-gating answer behind the rest of the pass while an implementer builds on the old premise — that one goes immediately; the rest ships as one consolidated message.
+- A spawn with no `model:` — it silently inherits your own model. Pin `model:` on every spawn, and `effort` wherever
+  the mechanism takes it.
+- Holding a design-gating answer behind the rest of the pass while an implementer builds on the old premise — that
+  one goes immediately; the rest ships as one consolidated message.
 - Acting on the resume plan alone and skipping the middle of the prime — the falsified premise sits in the part you skipped.
 - Trusting an older "not started" message over a newer "already running" one — verify, do not recall; that cuts both directions.
-- Restarting without listing every live subagent's name and result file in the snapshot — the successor cannot respawn what is not written down.
-- Forwarding a subagent's BLOCKING finding to a third party as your own claim — check the cited line, or attribute it; never state as yours what you did not verify.
+- Restarting without listing every live subagent's name and result file in the snapshot — the successor cannot
+  respawn what is not written down.
+- Forwarding a subagent's BLOCKING finding to a third party as your own claim — check the cited line, or attribute
+  it; never state as yours what you did not verify.

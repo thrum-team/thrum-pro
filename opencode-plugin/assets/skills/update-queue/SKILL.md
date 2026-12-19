@@ -63,7 +63,7 @@ landed, use its lookup key to check reality. The key is the bundle's
 
 ```bash
 thrum queue show <bundle-id>          # read refs + title to get the key
-bd show <bead-id>                     # open vs closed  (NEVER `bd list --all`)
+thrum issue show <issue-id>                     # open vs closed
 git merge-base --is-ancestor <sha> origin/<trunk> && echo MERGED || echo NOT-MERGED
 git --no-pager log --oneline --merges origin/<trunk> | grep <branch-or-sha>  # find the merge commit
 ```
@@ -107,7 +107,7 @@ Consume consolidated verdicts and make every drop/keep/add/start call yourself
 Give each sub-agent:
 
 - its slice of bundles (id + ref + title),
-- the exact recipe from Step 3 (`bd show`, `--is-ancestor` + the content-diff
+- the exact recipe from Step 3 (`thrum issue show`, `--is-ancestor` + the content-diff
   caveat, the discriminating control),
 - the verdict table above as the required return format
   (`bundle-id → merged | open | partial | superseded | unsure`, with the

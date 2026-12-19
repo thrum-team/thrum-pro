@@ -5,8 +5,8 @@ Common mistakes when using Thrum and how to avoid them.
 ## 1. Using Thrum for Task Management
 
 **Wrong:** Sending messages like "TODO: implement auth" to yourself. **Right:**
-Use Beads (`bd create`) for task tracking. Use Thrum for coordination messages
-between agents.
+Use thrum issue (`thrum issue add`) for task tracking. Use Thrum for
+coordination messages between agents.
 
 ## 2. Polling Instead of Waiting
 
@@ -76,7 +76,7 @@ Specific intents help other agents understand what you're doing via
 ## 9. Sending Messages to Yourself
 
 **Wrong:** `thrum send --to @me --body-file note.md` (note to self) **Right:**
-Use Beads notes (`bd update <id> --notes "..."`) for self-notes. Thrum is for
+Use thrum issue comments (`thrum issue comment`) for self-notes. Thrum is for
 inter-agent communication.
 
 ## 10. Spamming Status Updates

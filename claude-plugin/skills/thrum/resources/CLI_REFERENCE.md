@@ -296,7 +296,11 @@ thrum team --all                               # Every agent in this daemon's da
 thrum team --json
 ```
 
-`--include-inactive` includes stale and retired rows, including offline stale/retired rows, while omitting ordinary offline active rows. `--offline` adds ordinary offline active rows. Use both for their union. `--phase` remains exact. Stale rows show last-seen and measured worktree, identity-file, and tmux-session presence; unavailable measurements render as `unknown`. `Reap candidate` is display-only and appears only when worktree and tmux-session presence are both explicitly absent.
+`--include-inactive` includes stale and retired rows, including offline stale/retired rows, while omitting ordinary
+offline active rows. `--offline` adds ordinary offline active rows. Use both for their union. `--phase` remains
+exact. Stale rows show last-seen and measured worktree, identity-file, and tmux-session presence; unavailable
+measurements render as `unknown`. `Reap candidate` is display-only and appears only when worktree and tmux-session
+presence are both explicitly absent.
 
 ### session set-intent
 
@@ -1001,7 +1005,7 @@ reminders, script checks and delivery rules.
 
 ### memory migrate-from-bd
 
-One-shot migration utility that moves every `bd memories <prefix>` entry into a
+One-shot migration utility that moves every legacy Beads memory entry into a
 v0.11 `thrum memory` record. Runs at v0.11 ship-day, BEFORE any rc.N tag is cut
 — and, critically, **BEFORE any agent restarts or re-primes on the v0.11
 binary**. The v0.11 role preambles load role-rules from `thrum memory`

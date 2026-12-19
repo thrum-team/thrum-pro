@@ -140,7 +140,7 @@ table, or omit with an explicit "N/A: <reason>" rather than skipping silently.
 §11. Pipeline state — DAG of artifacts (brainstorm → plan → impl → review) with current cursor
 §12. Pre-restart artifacts on disk — durable handoff manifest (table: artifact / path / status)
 §13. Anticipated Q&A — questions restart-you or downstream implementer will ask, pre-answered
-§14. References — bd IDs, commit anchors, memories, file paths, message IDs (load-bearing for transcript recon)
+§14. References — thrum issue IDs, commit anchors, memories, file paths, message IDs (load-bearing for transcript recon)
 §15. Honest unknowns — verify post-restart, do NOT fabricate
 §16. Restart-you's immediate next actions — numbered; step 1 actionable from cold start
 ```
@@ -194,8 +194,8 @@ table, or omit with an explicit "N/A: <reason>" rather than skipping silently.
 - **§13 Anticipated Q&A.** Pre-answer questions restart-you or downstream
   implementer will ask. Format: Q (bold) + A (short). Answers cite live code so
   downstream agents don't re-derive.
-- **§14 References.** Load-bearing index: bd IDs (with one-line state), commit
-  anchors (with SHA + one-line claim), memory keys (with rationale for
+- **§14 References.** Load-bearing index: thrum issue IDs (with one-line state),
+  commit anchors (with SHA + one-line claim), memory keys (with rationale for
   relevance), file paths grouped by purpose, critical message IDs (for
   transcript reconstruction).
 - **§15 Honest unknowns.** List facts you suspect changed during the session OR

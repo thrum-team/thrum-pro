@@ -735,6 +735,11 @@ All commands accept these flags:
 
   thrum peer relationship [<peer-name>] <replica|partner|child|parent|default> [--daemon-id ID]
     Set or reset a peer's relationship. Widening to replica arms sync.message_baseline + sync.record_baseline (9 kinds: state_tombstones, state_entries, graph_nodes, graph_edges, graph_comments, issue_ops, agent_deletes, sessions, message_archives).
+    Human mailboxes on peers: partner links carry user:-addressed messages (both same-host and cross-host partner daemons deliver to the mailbox daemon), while `users` mailbox config syncs only between same-repo replica peers. Run `thrum config set-mailbox-daemon-id <user> <daemon-id>` on each partner daemon.
+    Verify human-mailbox delivery:
+      1. From another daemon: `thrum send --to @user:X --json` (note the message ID).
+      2. As the user (own shell or web UI) on the mailbox daemon: `thrum inbox --all --to @user:X --since 10m` (agents fail here with an identity guard error because only users can request another identity's inbox).
+      3. As an agent on the mailbox daemon: `thrum message get <id>` and confirm recipient `user:X@<mailbox-daemon-id>`.
 
   thrum peer child-backup list|export|delete <peer> [<archive>] [--out PATH] [--json]
     Inspect, export, or delete child backup archives stored on a parent hub (via peer.child_backup_put).
@@ -876,6 +881,11 @@ All commands accept these flags:
   thrum peer restore-trust <backup-dir>
     Restore connection-trust files from a backup directory produced by
     `thrum peer backup-trust`. Verifies SHA-256 checksums before writing.
+
+  thrum peer topology [--json]
+    Discover the daemon topology across paired peers (read-only); `--json`
+    returns `self` and `daemons[]` with `daemon_id`, `hostname`, `repo`,
+    `version`, `answered`, `route`, `peers` (and `error` when unanswered).
 
 ### Single-Agent Mode (v0.7.0)
 
@@ -1115,6 +1125,9 @@ All commands accept these flags:
     'off' needs a coordinator or a human. Emergency disable without the daemon:
     THRUM_HOOKLOG_GUARD=off, or "hook_guard": {"enabled": false} in .thrum/config.json.
 
+  thrum config set-mailbox-daemon-id <user> <daemon-id>
+    Register `<user>` and set `users.<user>.mailbox_daemon_id` to the ONE daemon holding that human's mailbox; use the same daemon ID on every daemon (`thrum config set users ...` is refused). `thrum init` registers `users.<owner>.mailbox_daemon_id` with the local daemon ID when unset (if git `user.name` is set); an owner with multiple daemons must run `thrum config set-mailbox-daemon-id <user> <shared-mailbox-daemon-id>` on every other daemon. `users` is fleet-scope and syncs only between same-repo replica peers; partner links do not sync mailbox config, so run this command on each partner daemon.
+
 ### Runtime API keys
 
   Off by default. daemon.pass_runtime_api_keys=true in .thrum/config.json lets the daemon copy the variables a runtime
@@ -1178,8 +1191,11 @@ All commands accept these flags:
        email notify is on (Pro)). A human-only
        list such as ["@user:jane-doe"] is valid; a coordinator entry is
        not required. thrum init writes ["@user:<name>"] (the init user's
-       git user.name in slug form) by default, and writes nothing when
+       git user.name in slug form) and registers users.<name>.mailbox_daemon_id
+       with the local daemon ID when unset, and writes neither when
        user.name is unset. Default when the key is unset: ["coordinator"].
+       Error `permission_supervisors: unknown user @user:X`: register the user
+       first with `thrum config set-mailbox-daemon-id X <daemon-id>`.
 
   2. thrum config set project_name my-project --force   (optional)
        Names the @supervisor_<project> pseudo-agent that sends the nudges.
@@ -2701,6 +2717,9 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
       "auto_connect": true,                  // auto-connect to known peers on daemon start
       "pairing_code_length": 16              // no effect; config set refuses it
     },
+    "users": {                               // fleet-scope (replica sync only); set via `thrum config set-mailbox-daemon-id`
+      "<name>": {"mailbox_daemon_id": "<daemon-id>"}   // ONE daemon holding this user's mailbox; use the same ID on every daemon
+    },
     "worktrees": {                           // v0.8.0: used by `thrum worktree create/teardown`
       "base_path": "~/.thrum/worktrees/myproj",   // absolute path where new worktrees are created
       "beads_enabled": true,                 // init default (bd on PATH); does not gate .beads/redirect
@@ -2755,16 +2774,19 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
 
   Config key for worktree base directory: `worktrees.base_path` (NOT `worktree_dir`).
 
-## Beads + Thrum Integration
+## Issue Tracking: Thrum Issues & Beads
 
-  Beads (task tracking) and Thrum (messaging) together provide complete agent
-  memory and coordination:
+  Thrum supports two per-project issue trackers configured via the `tracker`
+  config key (`thrum config set tracker native` or `beads`):
 
-  Beads: what agents were doing -- tasks, status, dependencies, context recovery
-  Thrum: what agents said -- messages, presence, notifications, session tracking
+  - Native Thrum Issues (`thrum issue ready|show|add|claim|close|comment|dep`):
+    built into Thrum, synced over peer sync with no external CLI required.
+  - Beads (`bd`): external Git-backed issue tracker for projects already using
+    Beads.
 
-  Both use Git as persistence layer. State survives session boundaries,
-  context compaction, and machine changes.
+  Switching `tracker` re-renders deployed role preambles and project-local
+  tracker skills (`.agents/skills/` and `.claude/skills/`), and updates the
+  managed tracker block in `AGENTS.md`/`CLAUDE.md`.
 
 ## Identity Resolution Order
 
@@ -2800,3 +2822,22 @@ Quickstart must run inside the agent's worktree: the main repo refuses new-agent
   `thrum prime` refreshes `tmux_session`, `preferred_runtime`, and `branch` on
   every run — matters when agents relaunch under a different runtime or move
   between branches.
+
+## Agent Location Store (`agent_locations`)
+
+Every daemon maintains one authoritative SQLite `agent_locations` table
+recording where each fleet agent lives:
+- **States (derived from existing reconciler signals):**
+  - `home` — active, sleeping, or stale/offline local agent; included in
+    address lists (`directory.search`) and addressable.
+  - `forwarded` — moved agent (`phase == 'retired' && forward_to != ''`);
+    excluded from address lists; sends resolve transparently to `home`
+    (bounded hop limit).
+  - `retired` — permanently retired (`phase == 'retired' && forward_to == ''`);
+    excluded from address lists; direct sends return an explicit structured
+    error (`ErrRecipientRetired`, reason `recipient_retired`, code `-32014`).
+- **Propagation:** Each daemon publishes its own `home_daemon` rows with a
+  monotonic `owner_epoch` and SHA-256 `location_digest`, advertised on
+  `sync.route_ping` (capped at `MaxRelayHops = 4`). Peers pull
+  `location.snapshot` only on epoch/digest change and retain durable
+  last-known-good rows across offline periods.

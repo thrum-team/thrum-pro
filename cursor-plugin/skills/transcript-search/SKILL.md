@@ -1,6 +1,6 @@
 ---
 name: transcript-search
-description: "Syntax for thrum transcript search and show - search past agent sessions instead of grepping .jsonl files. Run a quick search whenever you are unsure what was decided, who did something, or whether an artifact is still used, before stating it as fact. For remember/recall questions use the history-search skill."
+description: "Syntax reference for thrum transcript search, show and threads. Load only to write or run the command, as the history-search agent or for a yes/no existence check. For any question about the past use the history-search skill."
 ---
 
 # Searching Past Sessions and Agent Transcripts
@@ -21,8 +21,9 @@ machine. Transcript search is a Pro feature.
 2. Narrow with `--agent`, `--worktree`, `--since`, `--until`, `--runtime` or `--in`.
 3. Search with a small limit: `thrum transcript search --limit 5 <query>`.
 4. Read one or two windows only: `thrum transcript show <runtime>:<session>:<seq>`.
-5. For a broad question, use the `history-search` skill: a cheap sub-agent runs steps 1-4 and returns a short cited
-   answer. Never paste raw transcript text back into your own context.
+5. Run this workflow yourself only for a yes/no existence check (step 1 alone is enough). For any question about
+   the past, use the `history-search` skill: a sub-agent runs steps 1-4 and returns a short cited answer. Never
+   paste raw transcript text back into your own context.
 
 Each hit prints as `agent · YYYY-MM-DD · runtime:session:seq · snippet`. Pass the `runtime:session:seq` to `show`.
 A hit starting with `[diff]` is a file path touched by an edit; `[subagent]` is text sent to or from a sub-agent.
