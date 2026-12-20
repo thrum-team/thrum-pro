@@ -311,7 +311,7 @@ main() {
     fi
     log "This installer does not accept either agreement for you."
     log "If acceptance is needed, the first thrum command prompts in a terminal."
-    log "After reading both, set THRUM_ACCEPT_EULA to 1, yes, y, or a three-part EULA version number, and run thrum whoami. THRUM_ACCEPT_EULA accepts both the EULA and the Terms of Service without a prompt."
+    log "After reading both, set THRUM_ACCEPT_EULA to 1, yes or y, and run thrum whoami. THRUM_ACCEPT_EULA accepts both the EULA and the Terms of Service without a prompt."
   else
     if [ -n "$LICDIR" ]; then
       log "Licence: the terms are saved in $LICDIR/LICENSE (third-party notices in"
@@ -321,7 +321,7 @@ main() {
       log "installer does not accept them for you."
     fi
     log "If acceptance is needed, the first thrum command prompts in a terminal."
-    log "After reading it, set THRUM_ACCEPT_EULA to 1, yes, y, or a three-part EULA version number, and run thrum whoami to record acceptance without a prompt."
+    log "After reading it, set THRUM_ACCEPT_EULA to 1, yes or y, and run thrum whoami to record acceptance without a prompt."
   fi
   if [ "$UPGRADE" = 1 ]; then
     log ""

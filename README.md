@@ -1,5 +1,5 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.0-dev.1.26 (opencode-thrum-pro 0.1.56-rc.1 on npm under the `rc` tag); `main` serves the stable plugin 1.2.2.**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.1, the same as `main` (opencode-thrum-pro 0.1.57-rc.1 on npm under the `rc` tag, the same content as 0.1.57).**
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**
@@ -56,25 +56,29 @@ matching section below.
 
 ---
 
-## New in 1.2.1
+## New in 1.3 (1.3.1 updates the runtime model names)
 
-**Fixes and smaller additions on top of 1.2.0.**
+**One permission model for every runtime.** Claude, Antigravity, Codex, Cursor, OpenCode,
+Copilot and Muse share one permission policy. Autonomy profiles (strict, standard,
+trusted) decide what each agent may do without asking; assign them in the Autonomy
+settings or with `thrum autonomy`, and apply changes when you are ready.
 
-- Messages from the iPhone app go straight to the agent's pane, as from the web page.
-- Conversation history loads completely in the web page and the iPhone app.
-- Claude agents finish going to sleep again, and launches accept Claude Code's newer
-  folder-trust prompt.
-- Agents search past conversations when asked to remember something, including on
-  connected machines.
-- The Mac app activates Pro and renews its licence automatically.
-- Memory alerts look only at agent processes, and on Linux use a percentage of free
-  memory (configurable in Settings).
+**Answer prompts where you are.** Answer an agent's permission prompt inline in the web
+conversation view; the iPhone app marks agents that are waiting.
 
-**Change to check:** the web page now accepts connections only from localhost on
-Thrum's own port. If you reach it through your own SSH tunnel, use the same port
-number on both ends.
+**Every agent has one home.** An agent belongs to one machine. Move it and Thrum forwards
+its messages instead of creating a duplicate; short names work across machines.
 
-1.2.1 makes no database change.
+**Fleet management in the Mac app.** Manage SSH config and per-host tunnels from Fleet
+settings, keep your SSH passphrase in the Keychain, and install the Thrum CLI with one
+button.
+
+**Issues and fleet views.** Issues in the web and iPhone apps (free), and a Topology map
+under Settings > Pairing (`thrum peer topology` from the CLI).
+
+Plus safer defaults, automatic restart snapshots, and many fixes since 1.2.0. 1.3 updates
+the database on first start and an older binary cannot read it afterwards: take a
+`thrum backup` before upgrading. See the v1.3.0 release notes for the full list.
 
 ---
 
@@ -412,7 +416,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.2.1 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.1 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)
