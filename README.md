@@ -40,7 +40,7 @@ matching section below.
 
 ---
 
-## New in 1.3.0
+## New in 1.3 (1.3.1 updates the runtime model names)
 
 **One permission model for every runtime.** Claude, Antigravity, Codex, Cursor, OpenCode,
 Copilot and Muse share one permission policy. Autonomy profiles (strict, standard,
@@ -400,7 +400,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.0 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.1 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

@@ -1,4 +1,4 @@
-# Thrum v1.3.0
+# Thrum v1.3.1
 
 > Git-backed messaging for AI agent coordination. Real-time. Cross-machine. Cross-repo. Persistent.
 
