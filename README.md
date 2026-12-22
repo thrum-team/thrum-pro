@@ -12,7 +12,7 @@
 >
 > **Codex:** `codex plugin marketplace remove thrum-marketplace; codex plugin marketplace add thrum-team/thrum-pro@rc && codex plugin add thrum@thrum-marketplace`
 > **Muse:** `muse plugins marketplace remove leonletto; muse plugins marketplace add leonletto 'https://github.com/thrum-team/thrum-pro.git#rc' && muse plugins remove thrum; muse plugins install thrum@leonletto && muse plugins approve thrum`
-> **OpenCode:** installs from npm, and 1.3.2-rc.1 is not on npm. `opencode-thrum-pro@rc` still installs the 1.3.1 content.
+> **OpenCode:** use `"opencode-thrum-pro@rc"` in `opencode.json` (0.1.58-rc.1 on npm). To go back to stable, use `"opencode-thrum-pro"`.
 > **Copilot:** `copilot plugin marketplace remove thrum --force; copilot plugin marketplace add 'https://github.com/thrum-team/thrum-pro.git#rc' && copilot plugin install thrum@thrum`
 > **Cursor:** `agent plugin marketplace remove thrum; agent plugin marketplace add --git-ref rc https://github.com/thrum-team/thrum-pro.git`, then install `thrum` again from `/plugin` → **Marketplace**. The marketplace belongs to your Cursor account, so this can affect every machine signed in to it.
 
