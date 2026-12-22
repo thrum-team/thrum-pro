@@ -40,7 +40,21 @@ matching section below.
 
 ---
 
-## New in 1.3 (1.3.1 updates the runtime model names)
+## New in 1.3.2
+
+- **Claude Opus 5.6 and Sonnet 5.6** are in the model lists and are the new Claude
+  defaults. Model choices you set yourself are not changed.
+- **Watcher settings and a Retire button (Pro)** in the web UI.
+- **OpenCode permission prompts:** refusing a prompt now refuses it. In 1.3.1 and earlier
+  the refuse button could run the command, so update if you use OpenCode.
+- **Your settings files are kept.** Creating an agent no longer replaces a project's own
+  Claude, Cursor or OpenCode settings.
+
+**Before you upgrade,** run `thrum backup`: the database is updated on first start and a
+1.3.1 daemon cannot open it afterwards. **After you upgrade,** reload every open Thrum web
+page. See the v1.3.2 release notes for the full list.
+
+## New in 1.3
 
 **One permission model for every runtime.** Claude, Antigravity, Codex, Cursor, OpenCode,
 Copilot and Muse share one permission policy. Autonomy profiles (strict, standard,
@@ -400,13 +414,16 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.1 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.2 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)
 
 The script is [`install.sh`](install.sh) in this repo if you'd like to read it first.
 After an upgrade, restart a running daemon with `thrum daemon restart`.
+
+Installed with Homebrew? If `brew upgrade` does not move you to this version, run
+`brew upgrade --cask thrum-team/tap/thrum-pro`.
 
 Verify the install:
 

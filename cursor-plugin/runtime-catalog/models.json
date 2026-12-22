@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plugin_version": "0.11.0-dev.1.526",
-  "catalog_revision": 5,
+  "catalog_revision": 6,
   "generated_at": "2026-12-01T00:00:00Z",
   "alias_version": 1,
   "runtimes": {
@@ -21,6 +21,19 @@
           "family": "claude-fable",
           "rank": 40
         },
+        "claude-opus-5-6": {
+          "canonical_id": "claude-opus-5-6",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "family": "claude-opus",
+          "rank": 31
+        },
         "claude-opus-5-5": {
           "canonical_id": "claude-opus-5-5",
           "effort_policy": "fixed",
@@ -33,6 +46,19 @@
           ],
           "family": "claude-opus",
           "rank": 30
+        },
+        "claude-sonnet-5-6": {
+          "canonical_id": "claude-sonnet-5-6",
+          "effort_policy": "fixed",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "family": "claude-sonnet",
+          "rank": 21
         },
         "claude-sonnet-5-5": {
           "canonical_id": "claude-sonnet-5-5",

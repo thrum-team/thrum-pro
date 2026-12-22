@@ -1,4 +1,4 @@
-# Thrum v1.3.1
+# Thrum v1.3.2
 
 > Git-backed messaging for AI agent coordination. Real-time. Cross-machine. Cross-repo. Persistent.
 
@@ -318,6 +318,10 @@ All commands accept these flags:
     Record the user's acceptance of the exact bundled EULA. Supply both optional ToS flags together
     to record acceptance of the exact bundled Terms of Service in the same call.
     --method accepts cli_prompt or mac_app. Omitting --method records app_cli.
+
+  thrum eula status --version <eula-version> --sha256 <eula-sha256> [--tos-version <tos-version> --tos-sha256 <tos-sha256>]
+    Read-only: report whether exactly those shown agreements are already accepted for this user.
+    Exit 0 accepted, 1 not accepted, 2 bad input. Never writes. Apps use it to share one acceptance with the CLI.
 
   thrum update [--check] [--version vX.Y.Z] [--allow-downgrade] [--restart|--no-restart] [--rollback]
     Update the running binary in place to the latest release (alias: thrum upgrade).
@@ -731,7 +735,7 @@ All commands accept these flags:
   thrum peer configure [<peer-name>] <action> <agent-name> [--daemon-id ID]
   thrum peer configure [<peer-name>] --child-backups on|off|default [--daemon-id ID]
   thrum peer configure [<peer-name>] --take-permissions on|off|default [--daemon-id ID]
-    Add/remove proxy agents, toggle child backup offers/storage, or take this daemon's permission setting from a reduced peer (on needs Pro; off removes the kept copy).
+    Add/remove proxy agents, toggle child backup offers/storage, or take this daemon's permission setting from a reduced peer (default: own setting, or parent for child daemons; on needs Pro; off removes the kept copy).
 
   thrum peer relationship [<peer-name>] <replica|partner|child|parent|default> [--daemon-id ID]
     Set or reset a peer's relationship. Widening to replica arms sync.message_baseline + sync.record_baseline (9 kinds: state_tombstones, state_entries, graph_nodes, graph_edges, graph_comments, issue_ops, agent_deletes, sessions, message_archives).

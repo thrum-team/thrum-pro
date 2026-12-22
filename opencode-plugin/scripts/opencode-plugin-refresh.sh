@@ -137,12 +137,27 @@ fail() {
   exit 1
 }
 
-if [ -n "$tmo_cmd" ]; then
-  "$tmo_cmd" -k 10 "$secs" "$oc" plugin "$spec" --global -f
-else
-  "$oc" plugin "$spec" --global -f
-fi
+run_oc() {
+  if [ -n "$tmo_cmd" ]; then
+    "$tmo_cmd" -k 10 "$secs" "$oc" "$@"
+  else
+    "$oc" "$@"
+  fi
+}
+
+# Capability-based subcommand selection (no version string comparisons):
+# opencode 1.18/1.19 uses `opencode plugin <spec> --global -f`;
+# opencode 2.5.0+ uses `opencode plugin add|update <spec> --global -f`.
+run_oc plugin "$spec" --global -f
 rc=$?
+if [ "$rc" -ne 0 ]; then
+  run_oc plugin add "$spec" --global -f
+  rc=$?
+fi
+if [ "$rc" -ne 0 ]; then
+  run_oc plugin update "$spec" --global -f
+  rc=$?
+fi
 [ "$rc" -eq 0 ] || fail "opencode plugin install failed (rc=$rc)"
 
 pj="$d/node_modules/opencode-thrum-pro/package.json"
