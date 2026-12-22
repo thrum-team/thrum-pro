@@ -1,5 +1,5 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.1, the same as `main` (opencode-thrum-pro 0.1.57-rc.1 on npm under the `rc` tag, the same content as 0.1.57).**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.2-rc.1; `main` serves the stable plugin 1.3.1.** New since 1.3.1: the model catalog adds Opus 5.6 and Sonnet 5.6.
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**
@@ -12,7 +12,7 @@
 >
 > **Codex:** `codex plugin marketplace remove thrum-marketplace; codex plugin marketplace add thrum-team/thrum-pro@rc && codex plugin add thrum@thrum-marketplace`
 > **Muse:** `muse plugins marketplace remove leonletto; muse plugins marketplace add leonletto 'https://github.com/thrum-team/thrum-pro.git#rc' && muse plugins remove thrum; muse plugins install thrum@leonletto && muse plugins approve thrum`
-> **OpenCode:** use `"opencode-thrum-pro@rc"` in `opencode.json`.
+> **OpenCode:** installs from npm, and 1.3.2-rc.1 is not on npm. `opencode-thrum-pro@rc` still installs the 1.3.1 content.
 > **Cursor:** has no branch option, so it stays on the stable plugin.
 
 
