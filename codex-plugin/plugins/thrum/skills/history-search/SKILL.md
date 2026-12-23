@@ -1,15 +1,15 @@
 ---
 name: history-search
 description:
-  "Use for a past decision, confirm a fact, what did we decide, who did X,
-  remember or recall, do you remember, last time we, how did we fix this, has
-  anyone seen this error, and before saying I do not know. Also before you state
-  a past decision, ruling or agreement as fact, write one into a plan or
-  dispatch, or call a file, branch, rule or artifact old, duplicate or unused.
-  Delegate to the history-search agent; do not search inline. Use before any
-  codebase or file search for a question about the past. Never grep .jsonl
-  transcript files. Searches one agent, a group of agents or every agent on the
-  box; returns a short cited answer or NOT FOUND."
+  "Use BEFORE grep or file search - how do we do X, where is tool Y, how did we
+  use it last time, what did we decide, who did X, how did we fix this, has
+  anyone seen this error, remember or recall, confirm a fact, and before saying
+  I do not know. Also before you state a past decision, ruling or agreement as
+  fact, write one into a plan or dispatch, or call a file, branch, rule or
+  artifact old, duplicate or unused. Delegate to the history-search agent; do
+  not search inline. Never grep .jsonl transcript files. Searches one agent, a
+  group of agents or every agent on the box; returns a short cited answer or NOT
+  FOUND."
 # source: claude-plugin/skills/history-search/SKILL.md
 ---
 
@@ -22,6 +22,8 @@ Pro licence. Syntax and flags: the `transcript-search` skill.
 
 ### When
 
+- Before grepping or searching files for how we do something or where a tool
+  lives: "how do we do X", "where is tool Y", "how did we use it last time".
 - 'Remember ...' or 'do you remember ...': search via this skill; run
   `thrum transcript search --count` directly only for a yes/no existence check.
   Never grep, cat or jq the raw `.jsonl` session files: they are unindexed, slow

@@ -3,6 +3,14 @@
 # prompt + re-arm listener (multi-agent only)
 set -euo pipefail
 
+INPUT=$(cat 2>/dev/null || true)
+if command -v jq >/dev/null 2>&1; then
+  _sub_agent_id=$(printf '%s' "$INPUT" | jq -r '.agent_id // empty' 2>/dev/null || true)
+else
+  _sub_agent_id=$(printf '%s' "$INPUT" | sed -n 's/.*"agent_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' 2>/dev/null || true)
+fi
+if [ -n "$_sub_agent_id" ]; then exit 0; fi
+
 # jq is optional for this hook (every use below is guarded), but without it the
 # identity self-message, context-window reset and listener PID validation are skipped, so
 # say so once instead of skipping silently.
@@ -148,7 +156,6 @@ fi
 # is not required for a post-compaction drop to land. Best-effort:
 # a missing/unparseable session_id, or a Reset failure, must never abort the
 # rest of this hook (orientation + listener re-arm below still matter).
-INPUT=$(cat 2>/dev/null || true)
 if command -v jq >/dev/null 2>&1; then
   SESSION_ID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty' 2>/dev/null || true)
   if [ -n "$SESSION_ID" ]; then
@@ -245,14 +252,14 @@ elif command -v thrum >/dev/null 2>&1; then
       while [ "$_attempt" -le 3 ]; do
         # `|| _rc=$?` keeps a failing send from tripping this file's `set -e`.
         _rc=0
-        thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" >/dev/null 2>&1 || _rc=$?
+        _send_out=$(thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" 2>&1) || _rc=$?
         if [ "$_rc" -eq 0 ]; then break; fi
         if [ "$_rc" -eq 3 ] || [ "$_rc" -eq 4 ]; then
-          nudge_log "tmux send rc=${_rc} for ${NUDGE_TMUX_SESSION}: text typed but Enter withheld/unknown — NOT retrying; inspect the pane"
+          nudge_log "tmux send rc=${_rc} for ${NUDGE_TMUX_SESSION}: text typed but Enter withheld/unknown — NOT retrying; inspect the pane${_send_out:+ (output: ${_send_out})}"
           break
         fi
         if [ "$_attempt" -eq 3 ]; then
-          nudge_log "tmux send failed rc=${_rc} after 3 attempts for ${NUDGE_TMUX_SESSION} — post-compact resume nudge NOT delivered"
+          nudge_log "tmux send failed rc=${_rc} after 3 attempts for ${NUDGE_TMUX_SESSION} — post-compact resume nudge NOT delivered${_send_out:+ (output: ${_send_out})}"
           break
         fi
         _attempt=$((_attempt + 1))

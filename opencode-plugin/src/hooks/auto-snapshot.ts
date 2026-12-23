@@ -16,10 +16,35 @@ function nativeHandoff(worktree: string): Handoff {
   })
 }
 
+export const COMPACT_CONTEXT_NOTICE =
+  "Your role preamble was loaded into your system prompt at launch; do not read it again unless it was re-rendered since."
+
+export function compactPreambleNotice(worktree: string, env: NodeJS.ProcessEnv = process.env): string {
+  if ((env.THRUM_PREAMBLE_IN_PROMPT ?? "").trim() !== "") {
+    return COMPACT_CONTEXT_NOTICE
+  }
+  const agent = (env.THRUM_AGENT ?? env.THRUM_NAME ?? "").trim()
+  if (agent !== "") {
+    return `You have been compacted. Read your role preamble at ${worktree}/.thrum/context/${agent}_preamble.md in full.`
+  }
+  return `You have been compacted. Read your role preamble in ${worktree}/.thrum/context/ in full.`
+}
+
+export interface SessionPromptClient {
+  session: {
+    prompt(options: {
+      path: { id: string }
+      body: { noReply?: boolean; parts: { type: "text"; text: string }[] }
+    }): Promise<unknown>
+  }
+}
+
 export function autoSnapshotHooks(
   worktree: string,
   handoff: Handoff = nativeHandoff(worktree),
   reportError: (err: unknown) => void = () => {},
+  client?: SessionPromptClient,
+  env: NodeJS.ProcessEnv = process.env,
 ): Pick<Hooks, "experimental.session.compacting" | "event"> {
   const prepared = new Map<string, string>()
   return {
@@ -37,6 +62,15 @@ export function autoSnapshotHooks(
     event: async ({ event }) => {
       if (event.type !== "session.compacted") return
       const sessionID = event.properties.sessionID
+      if (client) {
+        void client.session.prompt({
+          path: { id: sessionID },
+          body: {
+            noReply: true,
+            parts: [{ type: "text", text: compactPreambleNotice(worktree, env) }],
+          },
+        }).catch(reportError)
+      }
       const id = prepared.get(sessionID)
       if (!id) return
       prepared.delete(sessionID)

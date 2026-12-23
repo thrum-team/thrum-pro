@@ -7,6 +7,8 @@
 # copy stays stale. The cache key is the spec string, so this checks that npm
 # serves the latest tarball, moves exactly that one dir aside, reinstalls, compares
 # the cached version with npm's latest, and restores the old dir on any failure.
+# OpenCode 2.x (`opencode --version` major >= 2) does the same with `plugin add`
+# and its own cache folder, opencode/npm/<spec>/<timestamp>/.
 # (A pinned install, opencode-thrum-pro@X, would write the pin into the config and
 # freeze future rolls, so it is deliberately not used.)
 #
@@ -23,7 +25,7 @@
 # Exit:  0 refreshed and verified; 1 on an unfetchable tarball or version expectation
 #        mismatch (cache untouched), install failure, npm failure, a missing cached
 #        package.json, or a version mismatch (previous copy restored); 2 on bad args.
-#        Restart OpenCode to load it.
+#        Restart each OpenCode agent to load it.
 # Bash 3.2 / BSD portable.
 set -u
 
@@ -85,7 +87,24 @@ if [ "$tag" = "latest" ]; then
 else
   spec="opencode-thrum-pro@$tag"
 fi
-d="${XDG_CACHE_HOME:-$HOME/.cache}/opencode/packages/opencode-thrum-pro@$tag"
+
+# The installed major version picks the command and cache; unreadable is 1.x.
+major="$("$oc" --version 2>/dev/null </dev/null | sed -n '1s/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p')"
+major="${major:-1}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/opencode"
+if [ "$major" -ge 2 ]; then
+  d="$cache/npm/opencode-thrum-pro@$tag"
+  sub="*/"
+  manual="$0 --tag $tag"
+  restart="to load it, restart each OpenCode agent; if you start OpenCode yourself, run 'opencode service restart'"
+  set -- plugin add "$spec"
+else
+  d="$cache/packages/opencode-thrum-pro@$tag"
+  sub=""
+  manual="opencode plugin $spec --global -f"
+  restart="restart OpenCode to load it"
+  set -- plugin "$spec" --global -f
+fi
 
 # Resolve npm dist-tag and prove its tarball is served BEFORE touching the cache:
 # right after a publish, `npm view` reports the new version minutes before the
@@ -99,7 +118,7 @@ want="$(printf '%s' "$want" | tr -d '[:space:]')"
 if [ "$nrc" -ne 0 ] || [ -z "$want" ]; then
   echo "opencode-plugin-refresh: $spec not found in npm registry $reg (rc=$nrc); cache left as is." >&2
   echo "opencode-plugin-refresh: if you use an internal npm registry, mirror opencode-thrum-pro or install from the public registry:" >&2
-  echo "  npm_config_registry=https://registry.npmjs.org opencode plugin $spec --global -f" >&2
+  echo "  npm_config_registry=https://registry.npmjs.org $manual" >&2
   exit 1
 fi
 if [ -n "$expect_version" ] && [ "$want" != "$expect_version" ]; then
@@ -109,7 +128,7 @@ fi
 if ! "$npm_cmd" pack "opencode-thrum-pro@$want" --dry-run >/dev/null 2>&1; then
   echo "opencode-plugin-refresh: tarball for opencode-thrum-pro@$want (tag $tag) not fetchable from npm registry $reg; cache left as is." >&2
   echo "opencode-plugin-refresh: retry in a few minutes after a fresh publish, or if you use an internal npm registry, mirror opencode-thrum-pro or install from the public registry:" >&2
-  echo "  npm_config_registry=https://registry.npmjs.org opencode plugin $spec --global -f" >&2
+  echo "  npm_config_registry=https://registry.npmjs.org $manual" >&2
   exit 1
 fi
 
@@ -127,8 +146,19 @@ if [ -d "$d" ]; then
   old="$d.refresh-old.$$"
   mv "$d" "$old" || { echo "opencode-plugin-refresh: cannot move $d aside" >&2; exit 1; }
 fi
+# When the entry was already listed, keep the config files the user had, edited by the
+# sed script $1, and remove one that the plugin command created.
+put_back() {
+  [ -n "${listed:-}" ] || return 0
+  for c in "$cfg"/opencode.json{,c}; do
+    if [ ! -f "$c.refresh-old.$$" ]; then [ -L "$c" ] || rm -f "$c"
+    elif sed -E "$1" "$c.refresh-old.$$" >"$c"; then rm "$c.refresh-old.$$"
+    else echo "opencode-plugin-refresh: cannot rewrite $c; previous content is at $c.refresh-old.$$" >&2; return 1; fi
+  done
+}
 fail() {
   echo "opencode-plugin-refresh: $1" >&2
+  put_back ""
   if [ -n "$old" ]; then
     if [ -e "$d" ]; then rm -r "${d:?}" || { echo "opencode-plugin-refresh: cannot remove failed $d; previous copy kept at $old" >&2; exit 1; }; fi
     mv "$old" "$d" && echo "opencode-plugin-refresh: restored the previous copy" >&2 \
@@ -145,28 +175,28 @@ run_oc() {
   fi
 }
 
-# Capability-based subcommand selection (no version string comparisons):
-# opencode 1.18/1.19 uses `opencode plugin <spec> --global -f`;
-# opencode 2.5.0+ uses `opencode plugin add|update <spec> --global -f`.
-run_oc plugin "$spec" --global -f
+# The plugin command (1.x and 2.x) can copy an existing entry into a second config file,
+# or miss a stale one. So configs that list the package are restored, then only the spec changes.
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+listed=""
+if cat "$cfg"/opencode.json{,c} 2>/dev/null | grep -v '^[[:space:]]*//' | grep -Eq '"opencode-thrum-pro(@[^"/]*)?"'; then
+  for c in "$cfg"/opencode.json{,c}; do [ ! -f "$c" ] || cp "$c" "$c.refresh-old.$$" || fail "cannot back up $c"; done
+  listed=1
+fi
+run_oc "$@"
 rc=$?
-if [ "$rc" -ne 0 ]; then
-  run_oc plugin add "$spec" --global -f
-  rc=$?
-fi
-if [ "$rc" -ne 0 ]; then
-  run_oc plugin update "$spec" --global -f
-  rc=$?
-fi
 [ "$rc" -eq 0 ] || fail "opencode plugin install failed (rc=$rc)"
 
-pj="$d/node_modules/opencode-thrum-pro/package.json"
+# 2.x: the newest timestamp sorts last.
+for pj in "$d"/${sub}node_modules/opencode-thrum-pro/package.json; do :; done
 [ -f "$pj" ] || fail "missing $pj after install"
 have="$(awk -F'"' '$2 == "version" {print $4; exit}' "$pj")"
 [ "$have" = "$want" ] || fail "cached version '$have' != npm $tag '$want'"
 
+put_back "/^[[:space:]]*\/\//!s#\"opencode-thrum-pro(@[^\"/]*)?\"#\"$spec\"#g" || fail "cannot update the config"
+
 if [ -n "$old" ]; then
   rm -r "${old:?}" || echo "opencode-plugin-refresh: could not remove previous copy $old" >&2
 fi
-echo "opencode-plugin-refresh: opencode-thrum-pro $have cached (matches npm $tag); restart OpenCode to load it"
+echo "opencode-plugin-refresh: opencode-thrum-pro $have cached (matches npm $tag); $restart"
 exit 0

@@ -13,6 +13,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/to-thrum-test.XXXXXX")"
+TMP="$(cd "$TMP" && pwd -P)" # macOS: /var is a link to /private/var
 trap 'rm -r "${TMP:?}"' EXIT
 
 BIN="$TMP/bin"; LOG="$TMP/calls.log"; STORE="$TMP/store"

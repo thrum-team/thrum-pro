@@ -3,6 +3,8 @@ name: thrum-compact
 description: "Stage and verify a comprehensive snapshot, settle owned background tasks, then compact this tmux session in place. Use for designer or architect work needing wire contracts, a capability matrix, and design rationale."
 ---
 
+Thrum submits this command for you right after its request notice in this pane; if there is no notice, the user typed it.
+
 # Compact (16-section snapshot)
 
 Compose a comprehensive 16-section prose continuation, write it directly to your

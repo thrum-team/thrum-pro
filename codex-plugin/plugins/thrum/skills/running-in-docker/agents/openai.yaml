@@ -1,0 +1,4 @@
+interface:
+  display_name: "Running In Docker"
+  short_description: "Operating inside a Thrum Docker child container - transfer-branch git workflow (git merge transfer/<name>, git push . HEAD:transfer/<name>), thrum issues instead of beads, no GitHub access, first-run runtime state, and credential rules"
+  default_prompt: "Operating inside a Thrum Docker child container - transfer-branch git workflow (git merge transfer/<name>, git push . HEAD:transfer/<name>), thrum issues instead of beads, no GitHub access, first-run runtime state, and credential rules"

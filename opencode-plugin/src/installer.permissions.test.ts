@@ -411,6 +411,15 @@ test("mergePermissions: a pre-existing bare-scalar permission.bash is preserved 
   assert.ok(starIdx === 0, "'*' must be the first key so more specific rules can override it (last-match-wins)")
 })
 
+for (const word of ["allow", "ask"] as const) {
+  test(`mergePermissions: "permission": "${word}" becomes the "*" rule`, () => {
+    const merged = mergePermissions({ permission: word as never }, loadAllowlist(ALLOWLIST_ASSET_PATH))
+
+    assert.deepEqual(Object.keys(merged.permission!), ["*", "bash", "read"])
+    assert.equal(merged.permission!["*"], word)
+  })
+}
+
 test("mergePermissions: a pre-existing bare-scalar permission.read is likewise preserved as '*'", () => {
   const allowlist = loadAllowlist(ALLOWLIST_ASSET_PATH)
   const original: { permission: { read: "ask" } } = { permission: { read: "ask" } }

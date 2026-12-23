@@ -1,6 +1,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { autoSnapshotHooks, type AutoSnapshotEvent } from "./auto-snapshot.js"
+import {
+  autoSnapshotHooks,
+  COMPACT_CONTEXT_NOTICE,
+  type AutoSnapshotEvent,
+  type SessionPromptClient,
+} from "./auto-snapshot.js"
 
 test("captures before compaction and releases only the matching post event", async () => {
   const calls: [AutoSnapshotEvent, object][] = []
@@ -43,4 +48,68 @@ test("a later empty pre-hook receipt clears a stale compaction", async () => {
   await pre({ sessionID: "ses_a" }, { context: [] })
   await hooks.event!({ event: { type: "session.compacted", properties: { sessionID: "ses_a" } } })
   assert.deepEqual(calls, ["opencode-pre", "opencode-pre"])
+})
+
+test("delivers preamble notice verbatim via client.session.prompt with noReply on session.compacted", async () => {
+  const makeClient = () => {
+    const prompts: Parameters<SessionPromptClient["session"]["prompt"]>[0][] = []
+    const client: SessionPromptClient = {
+      session: {
+        prompt: async (opts) => {
+          prompts.push(opts)
+        },
+      },
+    }
+    return { client, prompts }
+  }
+
+  const inPrompt = makeClient()
+  const hooksInPrompt = autoSnapshotHooks("/worktree", async () => "", () => {}, inPrompt.client, {
+    THRUM_PREAMBLE_IN_PROMPT: "1",
+  })
+  await hooksInPrompt.event!({ event: { type: "session.compacted", properties: { sessionID: "ses_in" } } })
+  assert.deepEqual(inPrompt.prompts, [
+    {
+      path: { id: "ses_in" },
+      body: { noReply: true, parts: [{ type: "text", text: COMPACT_CONTEXT_NOTICE }] },
+    },
+  ])
+
+  const withAgent = makeClient()
+  const hooksWithAgent = autoSnapshotHooks("/worktree", async () => "", () => {}, withAgent.client, {
+    THRUM_AGENT: "impl_a",
+  })
+  await hooksWithAgent.event!({ event: { type: "session.compacted", properties: { sessionID: "ses_agent" } } })
+  assert.deepEqual(withAgent.prompts, [
+    {
+      path: { id: "ses_agent" },
+      body: {
+        noReply: true,
+        parts: [
+          {
+            type: "text",
+            text: "You have been compacted. Read your role preamble at /worktree/.thrum/context/impl_a_preamble.md in full.",
+          },
+        ],
+      },
+    },
+  ])
+
+  const withoutAgent = makeClient()
+  const hooksWithoutAgent = autoSnapshotHooks("/worktree", async () => "", () => {}, withoutAgent.client, {})
+  await hooksWithoutAgent.event!({ event: { type: "session.compacted", properties: { sessionID: "ses_none" } } })
+  assert.deepEqual(withoutAgent.prompts, [
+    {
+      path: { id: "ses_none" },
+      body: {
+        noReply: true,
+        parts: [
+          {
+            type: "text",
+            text: "You have been compacted. Read your role preamble in /worktree/.thrum/context/ in full.",
+          },
+        ],
+      },
+    },
+  ])
 })

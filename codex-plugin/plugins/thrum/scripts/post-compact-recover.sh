@@ -169,6 +169,13 @@ fi
 # session finds the lock dir already there and skips; the backgrounded
 # subshell removes the lock once its nudge attempt finishes, so a later,
 # genuinely separate compaction can still nudge again.
+NUDGE_VAR_DIR="$THRUM_DIR/.thrum/var"
+nudge_log() {
+  mkdir -p "$NUDGE_VAR_DIR" 2>/dev/null || true
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >> "$NUDGE_VAR_DIR/postcompact-nudge.log" 2>/dev/null || true
+  echo "post-compact-recover: $1" >&2
+}
+
 _nudge_pre="$_abs_home/.thrum/context/${IDENTITY_AGENT_ID}_preamble.md"
 NUDGE_TEXT="REQUIRED, IN THIS ORDER. (1) Use the Read tool on your role preamble ${_nudge_pre}, in full, every section to the last line; do not skip or skim. (2) Only then follow the Resume Plan in the auto-injected briefing (# Previous Session Context). The size of this briefing is not a reason to skip step 1."
 if [ -n "$IDENTITY_AGENT_ID" ] && [ -n "${PREAMBLE_NOTICE:-}" ]; then NUDGE_TEXT="$PREAMBLE_NOTICE Follow the Resume Plan in the auto-injected briefing (# Previous Session Context)."; fi
@@ -176,7 +183,6 @@ NUDGE_TMUX_SESSION=$(thrum whoami --field tmux_session 2>/dev/null) || NUDGE_TMU
 NUDGE_TMUX_SESSION="${NUDGE_TMUX_SESSION%%:*}"
 
 if [ -n "$NUDGE_TMUX_SESSION" ] && command -v thrum >/dev/null 2>&1; then
-  NUDGE_VAR_DIR="$THRUM_DIR/.thrum/var"
   mkdir -p "$NUDGE_VAR_DIR" 2>/dev/null || true
   NUDGE_LOCK_DIR="$NUDGE_VAR_DIR/${NUDGE_TMUX_SESSION}-postcompact-nudge.lock"
   if [ -d "$NUDGE_LOCK_DIR" ]; then
@@ -190,7 +196,11 @@ if [ -n "$NUDGE_TMUX_SESSION" ] && command -v thrum >/dev/null 2>&1; then
   fi
   if mkdir "$NUDGE_LOCK_DIR" 2>/dev/null; then
     ( sleep "${THRUM_POSTCOMPACT_NUDGE_DELAY:-0}"
-      thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" >/dev/null 2>&1 || true
+      _rc=0
+      _send_out=$(thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" 2>&1) || _rc=$?
+      if [ "$_rc" -ne 0 ]; then
+        nudge_log "tmux send failed rc=${_rc} for ${NUDGE_TMUX_SESSION} — post-compact resume nudge NOT delivered${_send_out:+ (output: ${_send_out})}"
+      fi
       rm -r "${NUDGE_LOCK_DIR:?}" 2>/dev/null || true
     ) >/dev/null 2>&1 &
     disown 2>/dev/null || true

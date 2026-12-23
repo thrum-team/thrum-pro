@@ -3,6 +3,8 @@ name: thrum-sleep
 description: "Park this agent for operator-initiated wake with a comprehensive 16-section snapshot (does NOT signal coordinator) then thrum-tmux-kills own session. Use for designer/architect-grade work where wake may be cold and must recover wire contracts, capability matrix, and design rationale."
 ---
 
+Thrum submits this command for you right after its request notice in this pane; if there is no notice, the user typed it.
+
 # Sleep (16-section snapshot)
 
 Compose a comprehensive 16-section prose continuation, write it directly to your

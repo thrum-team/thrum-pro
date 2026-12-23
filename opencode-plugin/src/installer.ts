@@ -429,7 +429,11 @@ export function mergePermissions(
   homeDir: string = os.homedir(),
 ): OpenCodeConfig {
   const merged: OpenCodeConfig = { ...config }
-  const existingPermission = merged.permission ?? {}
+  // "permission": "allow" is one word for every tool. Spreading the string
+  // would give {"0": "a", ...}.
+  const raw: unknown = merged.permission
+  const existingPermission: NonNullable<OpenCodeConfig["permission"]> =
+    typeof raw === "string" ? { [OPENCODE_WILDCARD_KEY]: raw } : (merged.permission ?? {})
   const permission = { ...existingPermission }
 
   const bash = preserveBareScalarAsDefault(existingPermission.bash)
@@ -617,6 +621,31 @@ export function opencodeGlobalReadPaths(configDir: string): string[] {
   ]
 }
 
+// OpenCode reads opencode.jsonc as well as opencode.json, and the .jsonc rules
+// win. This reads it and never writes it, which would lose its comments.
+function jsoncConflict(configDir: string, merged: OpenCodeConfig): string | undefined {
+  let permission: any
+  try {
+    const raw = fs.readFileSync(path.join(configDir, "opencode.jsonc"), "utf8")
+    const json = raw
+      .replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g, (_, str) => str ?? "")
+      .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, str) => str ?? "")
+    permission = JSON.parse(json).permission
+  } catch {
+    return // No .jsonc, or one that OpenCode reports itself.
+  }
+  for (const tool of ["bash", "read"] as const) {
+    const rules = typeof permission === "string" ? permission : permission?.[tool]
+    const ours = merged.permission?.[tool] as PermissionRuleMap
+    const key = typeof rules === "string"
+      ? (rules === "allow" ? undefined : "*")
+      : Object.keys(rules ?? {}).find((k) => rules[k] !== "allow" && (k === "*" || ours[k] === "allow"))
+    if (key !== undefined) {
+      return `opencode.jsonc permission.${tool} "${key}" overrides thrum's allow rules in opencode.json`
+    }
+  }
+}
+
 // installPermissions merges the canonical thrum command/read-path allowlist
 // — plus OpenCode's own global skills/commands/config read grant (see
 // opencodeGlobalReadPaths) — into the user's GLOBAL OpenCode config
@@ -643,10 +672,11 @@ export function opencodeGlobalReadPaths(configDir: string): string[] {
 export async function installPermissions(
   configDir: string = getConfigDir(),
   homeDir: string = os.homedir(),
-): Promise<void> {
+): Promise<string | undefined> {
   const configPath = path.join(configDir, "opencode.json")
   const existing = readConfig(configPath)
   const allowlist = loadAllowlist()
   const merged = mergePermissions(existing, allowlist, opencodeGlobalReadPaths(configDir), homeDir)
   writeConfig(configPath, merged)
+  return jsoncConflict(configDir, merged)
 }

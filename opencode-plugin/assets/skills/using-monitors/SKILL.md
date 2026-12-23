@@ -7,38 +7,32 @@ description: "USING thrum monitor to schedule reminders, periodic script checks 
 
 ## Overview
 
-A monitor runs a command, keeps the output lines that match a regex, and
-delivers them as Thrum messages to a target: a continuous monitor sends each
-kept line, a scheduled monitor sends all the lines of a run in one message. With
-`--schedule` it runs the command once per cron tick; without it the command runs continuously
-and restarts with backoff when it exits. Monitors persist across daemon
-restarts and run only on the daemon that owns them.
+A monitor runs a command, keeps output lines matching a regex, and delivers them
+as Thrum messages to a target: continuous monitors send each kept line;
+scheduled (`--schedule`) monitors run once per cron tick and send all lines of a
+run in one message. Monitors persist across daemon restarts and run only on the
+daemon that owns them.
 
-A monitor reaches an agent in two ways. Its matched lines arrive as inbox
-messages, read at the next inbox check. Its command can also be a script that
-runs `thrum tmux send` to put a short prompt into the agent's own pane, which
-starts a turn. Keep the wording and logic of anything that will change in a
-script file: you then edit the script, and the monitor stays as it is.
+A monitor reaches an agent via inbox messages or via a script that runs
+`thrum tmux send` to put a short prompt into the agent's pane and start a turn.
+Keep changing wording and logic in a script file so you edit the script while
+the monitor stays as it is.
 
 ## Why A Script File
 
 Put a monitor's command in a script file at a stable path, not inline:
 
-- The command, its arguments, `--cwd` and `--env` are fixed when the monitor
-  starts. Changing an inline command means deleting the monitor and starting a
-  new one, which drops its run history and health record and leaves a gap with
-  no check running. An edited script takes effect on the next tick.
-- A script can be tested by hand before it is wired up. Run it with the send
-  step removed and read what it would deliver: a pattern that matches far too
-  much or nothing at all shows up here, not in the target's inbox.
+- Command, args, `--cwd`, and `--env` are fixed at start; editing a script takes
+  effect on the next tick without deleting the monitor or losing run history.
+- A script can be tested by hand before wiring it up so bad `--match` patterns
+  show up locally, not in the target's inbox.
 - A script that types into a pane uses `thrum tmux send`, never raw
-  `tmux send-keys`. `thrum tmux send` waits for the pane to be idle and for a
-  human to finish typing, checks for an open dialog before pressing Enter, and
-  sends text and Enter in one call. Raw `tmux send-keys` skips all of that and
-  can type into someone's half-written input or answer a dialog.
-  (A watcher, or any agent running this duty, never types into a pane showing an open owner-decision modal: it
-  holds the send until the modal is gone on re-capture. See the persistent-watcher-archetype "Owner decisions"
-  bullet.)
+  `tmux send-keys` (`thrum tmux send` waits for idle, avoids interrupting human
+  typing, checks for open dialogs before pressing Enter, and sends text and
+  Enter in one call).
+- A watcher, or any agent running this duty, never types into a pane showing an
+  open owner-decision modal: it holds the send until the modal is gone on
+  re-capture. (See the persistent-watcher-archetype "Owner decisions" bullet.)
 
 Every flag below appears in `thrum monitor start --help`. Re-read the help
 before relying on a flag not listed here.
@@ -63,36 +57,22 @@ thrum monitor delete <name|id>
   `thrum quickstart`, or give an explicit recipient. Repair a legacy unresolved
   alias with `thrum monitor update <id> --to @<agent>`, then restart; list/show
   display its unresolved-target warning.
-- `--schedule` takes a 5-field cron expression, evaluated in the daemon
-  process's local time zone (not UTC unless the daemon runs with `TZ=UTC`).
-  `update --schedule` changes the cron of a scheduled monitor at any time. Setting a first schedule or removing
-  it (`--schedule ""`) switches the mode, which is refused while the monitor is
-  running and allowed while it is stopped.
+- `--schedule` takes a 5-field cron expression in the daemon's local time zone.
+  `update --schedule` changes cron anytime; adding or removing (`--schedule ""`)
+  a schedule switches mode and is allowed only while stopped.
 - `--debounce` is leading-edge with a 30s minimum (default 1m).
-- `update` changes only the match, target, debounce and schedule. The command,
-  its arguments, `--cwd` and `--env` are fixed when the monitor starts, so text
-  written inline in the command can be changed only by deleting the monitor and
-  starting a new one. Text kept in a script file is changed by editing the file.
-- `--cwd` is the working directory the command runs in (default: the directory
-  you start the monitor from). `--env` adds one `KEY=VALUE` variable to the
-  command's environment and can be repeated.
-- `stop` leaves a stopped record that still holds the name; `delete` frees the
-  name. Use a unique name per monitor.
+- `update` changes only match, target, debounce and schedule. Command, args,
+  `--cwd` and `--env` are fixed at start.
+- `--cwd` sets the working directory (default: start directory). `--env` adds
+  one `KEY=VALUE` variable and can be repeated.
+- `stop` leaves a stopped record holding the name; `delete` frees the name.
 
 ## What Is Delivered
 
-Each output line is tested against `--match` on its own. A line is truncated at
-2048 bytes with a marker appended.
-
-Read generated summaries as `<name>@<host>` and system notices as
-`[monitor:<name>@<host>]`; an unavailable hostname omits `@<host>`.
-Matched summaries show up to 160 characters of the deciding line; read the full
-matched output below, within the existing output and message limits.
-
-A scheduled (`--schedule`) job is a one-shot run, so its exit code is
-authoritative. It delivers ONE message at exit that carries every matched line,
-in order. A continuous job has no exit code per line, so it classifies and
-delivers and classifies each matched line on its own, by its words.
+Each output line is tested against `--match` on its own and truncated at 2048
+bytes with a marker appended. Generated summaries use `<name>@<host>` (omitting
+`@<host>` if unavailable) and system notices use `[monitor:<name>@<host>]`.
+Matched summaries show up to 160 characters of the deciding line.
 
 | Scheduled job                                                   | Delivered as                                  |
 | --------------------------------------------------------------- | --------------------------------------------- |
@@ -104,32 +84,9 @@ delivers and classifies each matched line on its own, by its words.
 | Exit 0, nothing matched, `--notify-on-success`                  | `[OK] <name>@<host>: succeeded`                      |
 | Exit 0, nothing matched                                         | Nothing (logged only)                         |
 
-Cadence: the first non-zero scheduled run sends its `[FAIL]` notice; repeats of
-that failure are not sent again until the outcome changes or the re-escalation
-interval (30 minutes) passes. An exit-0 run that matched lines sends its message
-on every run.
-
-On a scheduled job only these prefixes, at the very start of a line, label the
-output, with the colon directly after the word: `ERROR:`, `FATAL:` and `FAIL:`
-fail it; `WARN:`, `WARNING:` and `ALERT:` warn. Any other prefix, including
-`ALERT-<NAME>:`, `ERROR :`, `INFO:`, `OK:`, `NOT_OK:` and lowercase forms, is
-neutral. They are read before any wording in the body, and
-the highest one decides the label. Words such as `done`, `ok`, `complete`, `failures` or `error` neither
-drop nor relabel a line, and `WARN: batch not complete` stays a warning.
-`--notify-on-success` adds the generic `[OK]` only for a run in which nothing
-matched; an empty matched line counts as a match and is announced as
-`[matched N empty line(s)]`.
-
-The whole message, including its label and framing, never exceeds the daemon's configured message-body limit. Matched
-lines are sent whole while they fit both budgets: the in-memory retention budget (each line costs its bytes plus a small
-fixed overhead, so a line close to the limit, or many short lines, can be cut or omitted earlier than their plain total
-would suggest) and the final rendered message including its label. Lines that do not fit are replaced by
-`[N more matched lines omitted]`, and a first line that does not fit is cut and marked. The limit is never below 1024
-bytes (the configuration floor), enough for the framing and an omission marker with ordinary job names; when variable
-framing such as a very long job name does not fit, the monitor sends a bounded summary that starts with `+N omitted`
-instead of the lines. A run keeps only a bounded prefix of its lines in memory (at most the delivery limit, or 1 MiB
-when the limit is disabled, counting a small fixed overhead per line) but counts every match, so the omitted count is
-exact and an `ERROR:`/`WARN:` line past the retained prefix still sets the label.
+Cadence: the first non-zero scheduled run sends its `[FAIL]` notice; repeats are
+suppressed until the outcome changes or 30 minutes pass. An exit-0 run that
+matched lines sends its message on every run.
 
 | Continuous job (no `--schedule`)                                | Delivered as                                  |
 | --------------------------------------------------------------- | --------------------------------------------- |
@@ -138,11 +95,6 @@ exact and an `ERROR:`/`WARN:` line past the retained prefix still sets the label
 | Contains a whole word `success`, `succeeded`, `complete`, `completed`, `done`, `ok` | Not delivered (logged only)   |
 | Any other matched line                                          | The line, verbatim                            |
 
-A continuous job checks a line for a negated completion word (`not complete`)
-first, then for a level prefix (`ERROR:`, `WARN:`, `INFO:`, optionally after a
-timestamp), then for the words above. Tokens such as `fail=0` are not failures;
-the phrase `0 errors` still contains `error`.
-
 Delivery limits:
 
 - A continuous job delivers the first matching line in each debounce window at
@@ -150,6 +102,10 @@ Delivery limits:
   debounce; its lines are aggregated as above.
 - The `[FAIL]` body for a non-zero exit carries only the last 500 bytes of
   output, so the message that matters goes last.
+
+Before tuning message size, debugging truncated or omitted lines, or matching
+edge-case prefixes or continuous-job keywords (like `not complete` or `fail=0`),
+read `resources/delivery-edge-cases.md`.
 
 ## Choosing A Reminder Form
 
@@ -165,8 +121,8 @@ state) before treating the reminder as progress.
 
 ## Inbox Reminder
 
-An inbox reminder is a monitor whose command only prints a fixed line. Give the
-line a stable prefix and match exactly that prefix.
+An inbox reminder prints a fixed line with a stable prefix and matches that
+prefix:
 
 ```bash
 thrum monitor start --name standup-nudge --to @<your_agent_name> \
@@ -185,59 +141,15 @@ thrum monitor start --name standup-nudge --to @<your_agent_name> \
 
 ## Pane Prompt Through A Script
 
-Use this form for a recurring nudge that must start a turn, and for any reminder
-whose wording follows the work. The standard case is plan follow-up: a
-brainstormer or plan owner schedules a prompt that tells it to check how
-implementation of its plan is going and to notify the coordinator or the
-orchestrators working on the plan if blockers have not moved.
-
-The monitor runs a script file. The script runs
-`thrum tmux send <your-agent> "<prompt>"`: the daemon types the text into the
-pane and submits it. The prompt text and all logic live in the script.
+Use this form for a recurring nudge that must start a turn or whose wording
+follows the work. The monitor runs a script at a stable absolute path outside
+tracked source; the script runs `thrum tmux send <your-agent> "<prompt>"`.
 The target runtime's composer may interpret @name as a file mention; use bare
 agent names in pane prose and thrum send --to for message addressing.
 
-Put the script at a stable path you own, outside tracked source, that survives a
-restart of your session. Use its absolute path in the monitor command.
-
-```bash
-#!/usr/bin/env bash
-# plan-nudge.sh: prompt my own pane to follow up on my plan.
-# Edit AGENT and PROMPT when the plan moves. The monitor stays as it is.
-AGENT="<your-agent>"
-PROMPT="Check how implementation of <plan> is going. If the blockers have not moved since the last check, notify the coordinator or the orchestrators working on it."
-
-if command -v timeout >/dev/null; then
-  T=timeout
-elif command -v gtimeout >/dev/null; then
-  T=gtimeout
-else
-  echo "PLAN-NUDGE: install timeout or gtimeout" >&2
-  exit 2
-fi
-"$T" 30 thrum tmux send "$AGENT" "$PROMPT" >/dev/null 2>&1
-rc=$?
-case "$rc" in
-  0) exit 0 ;;
-  3 | 4)
-    echo "WARN: PLAN-NUDGE send exit $rc, the prompt was typed into $AGENT but its submit is not confirmed; look at the pane"
-    exit 0
-    ;;
-  *)
-    echo "PLAN-NUDGE: thrum tmux send to $AGENT failed with exit $rc"
-    exit "$rc"
-    ;;
-esac
-```
-
-```bash
-chmod +x <script-dir>/plan-nudge.sh
-<script-dir>/plan-nudge.sh    # run once by hand: the prompt lands, nothing prints
-
-thrum monitor start --name plan-nudge-<your-agent> --to @<your-agent> \
-  --match 'PLAN-NUDGE' --schedule "0 */2 * * *" --cwd <your-worktree> -- \
-  <script-dir>/plan-nudge.sh
-```
+Before writing or registering a pane-prompt script, read
+`resources/script-templates.md` for the `plan-nudge.sh` template and
+registration commands.
 
 Exit codes of a text `thrum tmux send`, from its help:
 
@@ -282,45 +194,12 @@ Rules:
 ## Script Check
 
 A script check runs a bounded, synchronous probe and reports through its exit
-code and one structured line.
+code and one structured line. Change the threshold or wording by editing the
+script; the monitor stays.
 
-```bash
-#!/usr/bin/env bash
-# disk-check.sh: report the root volume when it passes the threshold.
-if command -v timeout >/dev/null; then
-  T=timeout
-elif command -v gtimeout >/dev/null; then
-  T=gtimeout
-else
-  echo "CHECK-DISK: install timeout or gtimeout" >&2
-  exit 2
-fi
-"$T" 10 df -P / | awk -v limit=90 '
-  NR == 2 && $5 ~ /^[0-9]+%$/ {
-    sub(/%$/, "", $5)
-    usage = $5 + 0
-    valid = 1
-  }
-  END {
-    if (!valid) exit 2
-    if (usage < limit) exit 0
-    printf "CHECK-DISK: root volume at %d percent used, free space then rerun df -h /\n", usage
-    exit 3
-  }'
-probe_status=("${PIPESTATUS[@]}")
-if (( probe_status[0] != 0 )); then
-  exit "${probe_status[0]}"
-fi
-exit "${probe_status[1]}"
-```
-
-```bash
-chmod +x <script-dir>/disk-check.sh
-thrum monitor start --name disk-check --to @<your_agent_name> \
-  --match '^CHECK-DISK:' --schedule "*/15 * * * *" -- <script-dir>/disk-check.sh
-```
-
-Change the threshold or wording by editing the script; the monitor stays.
+Before writing or registering a script check, read
+`resources/script-templates.md` for the `disk-check.sh` template and
+registration commands.
 
 Rules:
 

@@ -71,6 +71,16 @@ wait_for_session_registered() {
   return 1
 }
 
+# Capture hook stdin ONCE, immediately — stdin can only be read once and
+# nothing downstream reads it directly. Skip Claude sub-agents (.agent_id set).
+HOOK_INPUT=$(cat 2>/dev/null || true)
+if command -v jq >/dev/null 2>&1; then
+  _sub_agent_id=$(printf '%s' "$HOOK_INPUT" | jq -r '.agent_id // empty' 2>/dev/null || true)
+else
+  _sub_agent_id=$(printf '%s' "$HOOK_INPUT" | sed -n 's/.*"agent_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' 2>/dev/null || true)
+fi
+if [ -n "$_sub_agent_id" ]; then exit 0; fi
+
 thrum_path=$(command -v thrum || true)
 if [[ ! -f "$thrum_path" || ! -x "$thrum_path" ]]; then
   exit 0
@@ -94,11 +104,6 @@ if perl -MPOSIX=setpgid -e '
 else
   printf '%s\n' 'Thrum SessionStart: update Thrum and restart the daemon.'
 fi
-
-# Capture hook stdin ONCE, immediately — stdin can only be read once and
-# nothing downstream reads it directly. Used below to detect
-# SessionStart's `source: "compact"` case.
-HOOK_INPUT=$(cat 2>/dev/null || true)
 
 # Capture whoami JSON ONCE, extract identity fields downstream.
 # Keeping the RPC count at one preserves session-start latency.

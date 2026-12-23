@@ -1,5 +1,6 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It currently serves the same plugin as `main`: the stable 1.3.2.**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.3-rc.7; the stable plugin on `main` is 1.3.2.**
+> New here: the plugin also runs on OpenCode 2.
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**
@@ -12,7 +13,7 @@
 >
 > **Codex:** `codex plugin marketplace remove thrum-marketplace; codex plugin marketplace add thrum-team/thrum-pro@rc && codex plugin add thrum@thrum-marketplace`
 > **Muse:** `muse plugins marketplace remove leonletto; muse plugins marketplace add leonletto 'https://github.com/thrum-team/thrum-pro.git#rc' && muse plugins remove thrum; muse plugins install thrum@leonletto && muse plugins approve thrum`
-> **OpenCode:** use `"opencode-thrum-pro@rc"` in `opencode.json` (0.1.58-rc.2 on npm). To go back to stable, use `"opencode-thrum-pro"`.
+> **OpenCode:** use `"opencode-thrum-pro@rc"` in the `plugin` list (OpenCode 1) or the `plugins` list (OpenCode 2) of `opencode.json` (0.1.59-rc.1 on npm). If you used `@rc` before, first remove the old copy: `rm -r ~/.cache/opencode/packages/opencode-thrum-pro@rc` (OpenCode 1) or `rm -r ~/.cache/opencode/npm/opencode-thrum-pro@rc` (OpenCode 2). Then restart each OpenCode agent; if you start OpenCode 2 yourself, run `opencode service restart`. To go back to stable, use `"opencode-thrum-pro"`; the stable plugin does not support OpenCode 2 yet.
 > **Copilot:** `copilot plugin marketplace remove thrum --force; copilot plugin marketplace add 'https://github.com/thrum-team/thrum-pro.git#rc' && copilot plugin install thrum@thrum`
 > **Cursor:** `agent plugin marketplace remove thrum; agent plugin marketplace add --git-ref rc https://github.com/thrum-team/thrum-pro.git`, then install `thrum` again from `/plugin` → **Marketplace**. The marketplace belongs to your Cursor account, so this can affect every machine signed in to it.
 
@@ -252,20 +253,34 @@ checkout in place after installing, or re-run the script if you move it.
 ### OpenCode — install from npm
 
 Install the published [`opencode-thrum-pro`](https://www.npmjs.com/package/opencode-thrum-pro)
-package and update the current project's configuration:
+package. The command depends on the major version that `opencode --version` prints:
 
 ```bash
+# OpenCode 1, current project (add --global for the global configuration)
 opencode plugin opencode-thrum-pro
+
+# OpenCode 2, global configuration
+opencode plugin add opencode-thrum-pro
 ```
 
-Use `opencode plugin opencode-thrum-pro --global` for the global configuration.
-That command does not update an existing install (OpenCode keeps its cached
+These commands do not update an existing install (OpenCode keeps its cached
 copy); see [INSTALL.md](INSTALL.md#opencode) for the update step. A running
-OpenCode session does not reload plugins or commands, so restart it after an
-update. To configure it manually, add the package to `opencode.json` or
+OpenCode session does not reload plugins or commands, so restart each OpenCode
+agent after an update; if you start OpenCode 2 yourself, run
+`opencode service restart`. To configure it manually, add the package to `opencode.json` or
 `opencode.jsonc`, in the project or in `~/.config/opencode/`; when both files
 exist in one directory, OpenCode reads the plugin list from `opencode.jsonc`.
-Validated on OpenCode 1.18.35.
+On OpenCode 2 the list is called `plugins` instead of `plugin`.
+
+The very first start of a new OpenCode 1 setup can take a few minutes with a blank
+screen while OpenCode installs its own files. Let it finish; later starts are fast.
+
+Known limits on OpenCode 2:
+
+- After an automatic compaction, the reminder to read the agent's role instructions
+  again is not tested yet. After a manual compaction it works.
+- If you start OpenCode 2 yourself instead of through Thrum, all its sessions share one
+  background server, so a reminder can name the wrong agent.
 
 The plugin provides the skills, commands, and hooks. To use Thrum's coordination
 tooling (messaging, memory, state) you also need to wire the `thrum` MCP server,
