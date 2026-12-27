@@ -328,13 +328,21 @@ expected, because install converts the plugin.
 
 ## OpenCode
 
-Install the published package and update the current project's configuration:
+Install the published package. On OpenCode 1, this updates the current project's
+configuration:
 
 ```bash
 opencode plugin opencode-thrum-pro
 ```
 
-Use `opencode plugin opencode-thrum-pro --global` for the global configuration.
+On OpenCode 2, this updates the global configuration, where the list is called
+`plugins` instead of `plugin`:
+
+```bash
+opencode plugin add opencode-thrum-pro
+```
+
+On OpenCode 1, use `opencode plugin opencode-thrum-pro --global` for the global configuration.
 OpenCode installs npm plugins automatically with Bun. To configure the package
 manually, add it to the project or global configuration:
 
@@ -385,7 +393,14 @@ Without a clone, do the same by hand:
 rm -r "${XDG_CACHE_HOME:-$HOME/.cache}/opencode/packages/opencode-thrum-pro@latest" && opencode plugin opencode-thrum-pro --global -f
 ```
 
-The new version loads on the next OpenCode start. Do not install
+On OpenCode 2:
+
+```bash
+rm -r "${XDG_CACHE_HOME:-$HOME/.cache}/opencode/npm/opencode-thrum-pro@latest" && opencode plugin add opencode-thrum-pro
+```
+
+The new version loads when you restart each OpenCode agent; if you start OpenCode 2
+yourself, run `opencode service restart`. Do not install
 `opencode-thrum-pro@<version>` to update: that writes an exact version pin into
 your configuration and stops later updates.
 

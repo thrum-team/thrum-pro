@@ -40,19 +40,29 @@ matching section below.
 
 ---
 
-## New in 1.3.2
+## New in 1.3.3
 
-- **Claude Opus 5.6 and Sonnet 5.6** are in the model lists and are the new Claude
-  defaults. Model choices you set yourself are not changed.
-- **Watcher settings and a Retire button (Pro)** in the web UI.
-- **OpenCode permission prompts:** refusing a prompt now refuses it. In 1.3.1 and earlier
-  the refuse button could run the command, so update if you use OpenCode.
-- **Your settings files are kept.** Creating an agent no longer replaces a project's own
-  Claude, Cursor or OpenCode settings.
+- **OpenCode 2** works with Thrum, as well as OpenCode 1.18. The install commands differ;
+  see the OpenCode section below.
+- **Safer pairing.** Pairing on the local network or on the same computer is encrypted from
+  the first message, and a paired partner machine can create agents on yours only if you
+  have allowed it.
+- **Real models.** `thrum team` and the web UI show which model each agent really runs,
+  where the coding tool reports it.
+- **Held prompts stay yours.** A reply from an agent cannot approve a permission prompt
+  that is held for a person.
+- **Messages are limited to 40 KB** by default (was 1 MB). Put larger content in a file and
+  send its path.
 
-**Before you upgrade,** run `thrum backup`: the database is updated on first start and a
-1.3.1 daemon cannot open it afterwards. **After you upgrade,** reload every open Thrum web
-page. See the v1.3.2 release notes for the full list.
+**Before you upgrade,** run `thrum backup` and note the path it prints: the database is
+updated on first start and 1.3.2 cannot open it afterwards. The first start needs free disk
+space of about the size of the database and can take several minutes; do not stop it.
+**After you upgrade,** update both computers before you pair new ones.
+
+**Known limits:** transcripts of OpenCode 2 sessions cannot be viewed or searched yet. The
+`thrum-win` downloads are a beta for testing only; on Windows, install Thrum inside WSL.
+See the v1.3.3 release notes for the full list, including two removed commands
+(`thrum agent resurrect`, `thrum tmux key`).
 
 ## New in 1.3
 
@@ -235,20 +245,34 @@ checkout in place after installing, or re-run the script if you move it.
 ### OpenCode — install from npm
 
 Install the published [`opencode-thrum-pro`](https://www.npmjs.com/package/opencode-thrum-pro)
-package and update the current project's configuration:
+package. The command depends on the major version that `opencode --version` prints:
 
 ```bash
+# OpenCode 1, current project (add --global for the global configuration)
 opencode plugin opencode-thrum-pro
+
+# OpenCode 2, global configuration
+opencode plugin add opencode-thrum-pro
 ```
 
-Use `opencode plugin opencode-thrum-pro --global` for the global configuration.
-That command does not update an existing install (OpenCode keeps its cached
+These commands do not update an existing install (OpenCode keeps its cached
 copy); see [INSTALL.md](INSTALL.md#opencode) for the update step. A running
-OpenCode session does not reload plugins or commands, so restart it after an
-update. To configure it manually, add the package to `opencode.json` or
+OpenCode session does not reload plugins or commands, so restart each OpenCode
+agent after an update; if you start OpenCode 2 yourself, run
+`opencode service restart`. To configure it manually, add the package to `opencode.json` or
 `opencode.jsonc`, in the project or in `~/.config/opencode/`; when both files
 exist in one directory, OpenCode reads the plugin list from `opencode.jsonc`.
-Validated on OpenCode 1.18.35.
+On OpenCode 2 the list is called `plugins` instead of `plugin`.
+
+The very first start of a new OpenCode 1 setup can take a few minutes with a blank
+screen while OpenCode installs its own files. Let it finish; later starts are fast.
+
+Known limits on OpenCode 2:
+
+- After an automatic compaction, the reminder to read the agent's role instructions
+  again is not tested yet. After a manual compaction it works.
+- If you start OpenCode 2 yourself instead of through Thrum, all its sessions share one
+  background server, so a reminder can name the wrong agent.
 
 The plugin provides the skills, commands, and hooks. To use Thrum's coordination
 tooling (messaging, memory, state) you also need to wire the `thrum` MCP server,
@@ -405,7 +429,8 @@ curl -fsSL https://thrum.team/install.sh | bash
 
 The installer downloads the release archive from this repo's GitHub Releases, checks it
 against the release's `checksums.txt`, and installs `thrum` into `~/.local/bin`. It
-installs nothing if the checksum is missing or doesn't match. It doesn't use `sudo` and
+installs nothing if the checksum is missing or doesn't match. If `minisign` is
+installed, it also checks the release signature. It doesn't use `sudo` and
 doesn't edit your shell rc files; if `~/.local/bin` isn't on your `PATH`, it tells you
 what to add.
 
@@ -414,7 +439,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.2 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.3 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)
