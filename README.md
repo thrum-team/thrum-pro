@@ -1,6 +1,5 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.3-rc.7; the stable plugin on `main` is 1.3.2.**
-> New here: the plugin also runs on OpenCode 2.
+> **This is the release-candidate (`rc`) branch. It currently serves the same plugin as `main`: the stable 1.3.3.**
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**
@@ -13,10 +12,9 @@
 >
 > **Codex:** `codex plugin marketplace remove thrum-marketplace; codex plugin marketplace add thrum-team/thrum-pro@rc && codex plugin add thrum@thrum-marketplace`
 > **Muse:** `muse plugins marketplace remove leonletto; muse plugins marketplace add leonletto 'https://github.com/thrum-team/thrum-pro.git#rc' && muse plugins remove thrum; muse plugins install thrum@leonletto && muse plugins approve thrum`
-> **OpenCode:** use `"opencode-thrum-pro@rc"` in the `plugin` list (OpenCode 1) or the `plugins` list (OpenCode 2) of `opencode.json` (0.1.59-rc.1 on npm). If you used `@rc` before, first remove the old copy: `rm -r ~/.cache/opencode/packages/opencode-thrum-pro@rc` (OpenCode 1) or `rm -r ~/.cache/opencode/npm/opencode-thrum-pro@rc` (OpenCode 2). Then restart each OpenCode agent; if you start OpenCode 2 yourself, run `opencode service restart`. To go back to stable, use `"opencode-thrum-pro"`; the stable plugin does not support OpenCode 2 yet.
+> **OpenCode:** use `"opencode-thrum-pro@rc"` in the `plugin` list (OpenCode 1) or the `plugins` list (OpenCode 2) of `opencode.json` (0.1.59-rc.2 on npm). If you used `@rc` before, first remove the old copy: `rm -r ~/.cache/opencode/packages/opencode-thrum-pro@rc` (OpenCode 1) or `rm -r ~/.cache/opencode/npm/opencode-thrum-pro@rc` (OpenCode 2). Then restart each OpenCode agent; if you start OpenCode 2 yourself, run `opencode service restart`. To go back to stable, use `"opencode-thrum-pro"`.
 > **Copilot:** `copilot plugin marketplace remove thrum --force; copilot plugin marketplace add 'https://github.com/thrum-team/thrum-pro.git#rc' && copilot plugin install thrum@thrum`
 > **Cursor:** `agent plugin marketplace remove thrum; agent plugin marketplace add --git-ref rc https://github.com/thrum-team/thrum-pro.git`, then install `thrum` again from `/plugin` → **Marketplace**. The marketplace belongs to your Cursor account, so this can affect every machine signed in to it.
-
 
 **The distribution point for the Thrum Pro plugin.**
 
@@ -58,19 +56,29 @@ matching section below.
 
 ---
 
-## New in 1.3.2
+## New in 1.3.3
 
-- **Claude Opus 5.6 and Sonnet 5.6** are in the model lists and are the new Claude
-  defaults. Model choices you set yourself are not changed.
-- **Watcher settings and a Retire button (Pro)** in the web UI.
-- **OpenCode permission prompts:** refusing a prompt now refuses it. In 1.3.1 and earlier
-  the refuse button could run the command, so update if you use OpenCode.
-- **Your settings files are kept.** Creating an agent no longer replaces a project's own
-  Claude, Cursor or OpenCode settings.
+- **OpenCode 2** works with Thrum, as well as OpenCode 1.18. The install commands differ;
+  see the OpenCode section below.
+- **Safer pairing.** Pairing on the local network or on the same computer is encrypted from
+  the first message, and a paired partner machine can create agents on yours only if you
+  have allowed it.
+- **Real models.** `thrum team` and the web UI show which model each agent really runs,
+  where the coding tool reports it.
+- **Held prompts stay yours.** A reply from an agent cannot approve a permission prompt
+  that is held for a person.
+- **Messages are limited to 40 KB** by default (was 1 MB). Put larger content in a file and
+  send its path.
 
-**Before you upgrade,** run `thrum backup`: the database is updated on first start and a
-1.3.1 daemon cannot open it afterwards. **After you upgrade,** reload every open Thrum web
-page. See the v1.3.2 release notes for the full list.
+**Before you upgrade,** run `thrum backup` and note the path it prints: the database is
+updated on first start and 1.3.2 cannot open it afterwards. The first start needs free disk
+space of about the size of the database and can take several minutes; do not stop it.
+**After you upgrade,** update both computers before you pair new ones.
+
+**Known limits:** transcripts of OpenCode 2 sessions cannot be viewed or searched yet. The
+`thrum-win` downloads are a beta for testing only; on Windows, install Thrum inside WSL.
+See the v1.3.3 release notes for the full list, including two removed commands
+(`thrum agent resurrect`, `thrum tmux key`).
 
 ## New in 1.3
 
@@ -437,7 +445,8 @@ curl -fsSL https://thrum.team/install.sh | bash
 
 The installer downloads the release archive from this repo's GitHub Releases, checks it
 against the release's `checksums.txt`, and installs `thrum` into `~/.local/bin`. It
-installs nothing if the checksum is missing or doesn't match. It doesn't use `sudo` and
+installs nothing if the checksum is missing or doesn't match. If `minisign` is
+installed, it also checks the release signature. It doesn't use `sudo` and
 doesn't edit your shell rc files; if `~/.local/bin` isn't on your `PATH`, it tells you
 what to add.
 
@@ -446,7 +455,7 @@ The installer does **not** accept the licence for you. The terms are saved to
 
 Options:
 
-- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.2 bash`
+- Pin a version: `curl -fsSL https://thrum.team/install.sh | VERSION=v1.3.3 bash`
 - Install elsewhere: `curl -fsSL https://thrum.team/install.sh | INSTALL_DIR=/path bash`
 - Uninstall: `curl -fsSL https://thrum.team/install.sh | bash -s -- --uninstall`
   (your `~/.thrum` directory is left alone)

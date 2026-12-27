@@ -20,6 +20,10 @@ queries, reads the best windows and returns a short answer with citations, so
 raw transcript never enters your context. The search is box-local and needs a
 Pro licence. Syntax and flags: the `transcript-search` skill.
 
+OpenCode 2.x sessions are not yet in transcript search or the Conversation view.
+A session resumed on 2.x shows only its history from before. An empty result for
+OpenCode 2.x work is not proof of absence.
+
 ### When
 
 - Before grepping or searching files for how we do something or where a tool

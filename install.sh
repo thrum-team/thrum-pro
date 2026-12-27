@@ -35,6 +35,7 @@ TMPD=""
 INSTTMP=""
 PREVTMP=""
 QUIET=0
+MINISIGN_PUBKEY="RWRMnF531TnpxT00B6nt8Fi7jlYPuXEXFJOO2JYO+N8+qxOnp7bBaGKM"
 
 log() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
 # note: always printed, even with --update (failure guidance)
@@ -53,7 +54,7 @@ usage() {
 thrum installer
 
 Usage: curl -fsSL <installer-url> | bash
-       curl -fsSL <installer-url> | VERSION=v1.0.0 bash
+       curl -fsSL <installer-url> | VERSION=v1.3.2 bash
        curl -fsSL <installer-url> | bash -s -- --uninstall
 
 Options:
@@ -63,7 +64,7 @@ Options:
   --help, -h    show this text
 
 Environment:
-  VERSION       latest (default), v1.0.0, 1.0.0, v1.0.0-rc.1
+  VERSION       latest (default), v1.3.2, 1.3.2, v1.3.2-rc.1
   INSTALL_DIR   install directory (default: $HOME/.local/bin)
 USAGE
 }
@@ -197,6 +198,16 @@ main() {
   [ -n "$got" ] || err "could not compute the sha256 of $ARCHIVE"
   [ "$got" = "$want" ] || err "checksum mismatch for $ARCHIVE (expected $want, got $got); nothing was installed"
   log "Checksum OK"
+
+  if command -v minisign >/dev/null 2>&1; then
+    dl "$BASE/download/$TAG/checksums.txt.minisig" "$TMPD/checksums.txt.minisig"
+    if ! minisign -Vm "$TMPD/checksums.txt" -x "$TMPD/checksums.txt.minisig" -P "$MINISIGN_PUBKEY" >/dev/null 2>&1; then
+      err "Signature verification failed for checksums.txt; refusing to install."
+    fi
+    log "Signature OK"
+  else
+    log "SHA-256 verified; signature skipped because minisign is not installed."
+  fi
 
   mkdir "$TMPD/x"
   tar -xzf "$TMPD/$ARCHIVE" -C "$TMPD/x" || err "could not extract $ARCHIVE"

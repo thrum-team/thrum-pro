@@ -14,6 +14,9 @@ remote agent homed on another connected, peered and allowed daemon (the narrower
 so never report NOT FOUND for it. `thrum transcript show` is local-only: open a remote hit by asking an agent on that
 machine. Transcript search is a Pro feature.
 
+OpenCode 2.x sessions are not yet in transcript search or the Conversation view. A session resumed on 2.x shows only
+its history from before. An empty result for OpenCode 2.x work is not proof of absence.
+
 ## Workflow
 
 1. Count first: `thrum transcript search --count <query>`. It prints a total and, while the count is exact, matches per
