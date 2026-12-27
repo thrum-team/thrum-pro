@@ -22,6 +22,12 @@ installs `thrum` into `~/.local/bin`, without `sudo`. It does not accept the lic
 for you: your first `thrum` command asks you to. See the README for version pinning
 and uninstall.
 
+On macOS you can also install it with Homebrew:
+
+```bash
+brew install --cask thrum-team/tap/thrum-pro
+```
+
 Every command below is written relative to the directory this file lives in
 (the bundle root). Run them from there, or substitute the full path to the
 extracted bundle.

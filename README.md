@@ -447,6 +447,12 @@ Options:
 The script is [`install.sh`](install.sh) in this repo if you'd like to read it first.
 After an upgrade, restart a running daemon with `thrum daemon restart`.
 
+On macOS you can also install it with Homebrew:
+
+```bash
+brew install --cask thrum-team/tap/thrum-pro
+```
+
 Installed with Homebrew? If `brew upgrade` does not move you to this version, run
 `brew upgrade --cask thrum-team/tap/thrum-pro`.
 
