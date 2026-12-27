@@ -12,29 +12,24 @@ description:
 
 ### Why
 
-An index line that restates a rule goes wrong when it is shortened, because
-shortening drops the scope that makes the rule true. An index line written as a
-TRIGGER cannot contradict the rule, because it does not state the rule. It only
-tells you when to read the full text.
+Write index lines as TRIGGERS (when the rule applies), never restatements (what
+it says), so shortening never drops scope or drifts from the rule. Each entry
+has three parts:
 
-So each entry has three parts:
+- **Full text:** topic file body copied unchanged into a thrum memory record
+  (`--full`). Read before acting.
+- **Trigger:** one line saying WHEN it applies, never WHAT it says (goes in
+  `--oneline` and the index).
+- **Topic file:** kept as the local copy; never delete it. Carries
+  `thrum_memory: <ID>` in frontmatter; find it with
+  `grep -l 'thrum_memory: <ID>' <memory dir>/*.md`.
 
-- **Full text:** the topic file's body, copied unchanged into a thrum memory
-  record (`--full`). This is the source to read before acting.
-- **Trigger:** one line saying WHEN it applies, never WHAT it says. It goes in
-  the record's `--oneline` field and in the index.
-- **Topic file:** kept as the local copy. Never delete it.
-
-Index line format, under ~140 characters:
+Index line format, under ~140 characters (keep the 🔴 only on entries that
+already have it):
 
 ```text
 - 🔴 <trigger: when this applies> → `thrum-mem-<ID>`
 ```
-
-The topic file carries `thrum_memory: <ID>` in its frontmatter; find it with
-`grep -l 'thrum_memory: <ID>' <memory dir>/*.md`.
-
-Keep the 🔴 only on entries that already have it.
 
 ### Personal, role-wide, repo, or box-wide
 
@@ -157,64 +152,13 @@ Then do step 6 by hand. The manual steps below are what the helper does.
 
 ### Fixing an index report
 
-`thrum prime` can print a section at a fresh start that lists problems in your
-runtime's shared index file. On runtimes whose shared index keys on the main
-checkout across worktrees (such as Claude Code), only the `coordinator` role
-receives this report. Fix findings in that file:
+`thrum prime` can print a shared-index report at a fresh start (on shared-index
+runtimes like Claude Code, only the `coordinator` role receives it). Nothing in
+an index is ever deleted without owner confirmation.
 
-| Runtime     | Index file                                                                                                                    |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `~/.claude/projects/<slug>/memory/MEMORY.md` (the report prints the path)                                                     |
-| Muse        | `~/.local/share/muse/memory/personal/MEMORY.md`                                                                               |
-| Codex       | `~/.codex/AGENTS.md`, or `AGENTS.md` in `$CODEX_HOME` when that is set to an absolute path (create it when it does not exist) |
-
-Other agents on the machine share the file: read it again just before you edit,
-change only the lines named, and match each finding by its ID, because the line
-numbers move when another agent edits the file. To judge a finding, read the
-memory with `thrum memory show <ID> --format body --zoom full`.
-
-Nothing in an index is ever deleted. Removing an entry is a human decision, and
-no finding below asks you to do it.
-
-The Codex and Muse files are shared by every project on the machine, but a
-project's memories live in that project's own store, so a line can point to a
-memory that belongs to another project. Such a line reads `not found` here and
-is not a mistake: leave it where it is.
-
-| Finding                 | Meaning                                                                           | Do                                                                                                                                      |
-| ----------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `WRONG line N`          | the line points to a memory that is purged, archived or unknown                   | repoint it to the replacement record when clear; otherwise leave it and tell the owner (below)                                          |
-| `CHECK line N`          | the line's text differs from the memory's text (`memory says:`)                   | replace the text before `→` with the memory's text; keep the ID                                                                         |
-| `MISSING <text> → <id>` | a box-wide memory has no line in this runtime's file                              | add the line ``- <text> → `<id>` `` to this file; the memory may already be in another runtime's index, and the same line fixes it here |
-| `STRAY line N`          | the line holds an ID that the report could not read as a pointer                  | read the line; if it is meant as a pointer, rewrite it as ``- <trigger> → `<id>` ``, otherwise leave it                                 |
-| `SIZE <path> is NN%`    | the file is over 75% of 32,768 bytes, the size the report treats as Codex's limit | shorten the longest lines, keeping every pointer; the line has no per-line fix                                                          |
-
-An entry packed on one line with `·` is a separate entry: change only the one
-the finding names.
-
-For a `MISSING` line: the tag `indexed_in:runtime_memory` is box-wide, so each
-runtime's report lists the memory until that runtime's own file has the line.
-When you add a box-wide memory, add its line to every runtime index file you can
-reach on this machine: the Claude file for this project, the Codex file and the
-Muse file in the table above. Add only; never change another line there. Skip a
-file you cannot find (except your own runtime's file, which the report says to
-create) and say in your report which file you skipped. An entry you add to a
-file that is not your runtime's is written by you, never by thrum. If an index
-file is tracked in a repository (for example an AGENTS.md chain; check with
-`git ls-files --error-unmatch <path>` run in its directory), edit it only where
-this skill already tells you to edit that file, and leave any other tracked file
-as it is. In your report, say which files you changed and which you left.
-
-For a `WRONG` line:
-
-- Replaced memory: find the replacement memory with `thrum memory search` on the
-  old memory's text. If one active memory plainly replaces it, repoint the line:
-  put the replacement's ID after `→` and its text before it, written the way the
-  old line was written. If you cannot tell which memory replaced it, treat the
-  line as the next case.
-- Purged, `not found`, or archived with no replacement: you cannot repoint the
-  line. Leave it in place and change nothing. The report keeps listing it at
-  each fresh start. Tell the owner, who decides whether to remove it.
+Before fixing any finding from a `thrum prime` index report (`WRONG`, `CHECK`,
+`MISSING`, `STRAY`, `SIZE`) or updating cross-runtime index files, read
+`resources/fixing-index-reports.md`.
 
 ### Rules
 
@@ -249,37 +193,20 @@ The index header carries this command once, near the top. Do not repeat it on
 each index line; one copy at the top is always in view and costs a fraction of
 the space.
 
-### Other runtimes (survey 2026-10-21, agents' own reports, mostly not measured)
+### Other runtimes
 
-The pattern works on every runtime. What changes is where the index lives and
-where the skill is installed. In every case, specify the worktree with
-`thrum --repo '/absolute/path/to/worktree'` so a fresh shell resolves the
-correct worktree.
+Always specify `thrum --repo '/absolute/path/to/worktree'` so a fresh shell
+resolves the correct worktree. Each box needs its own installed skill copy, and
+thrum memory IDs are local to each box's daemon.
 
-| Runtime     | Where the trigger index goes (always loaded)        | Skill location                                    | Limits                                                                                                                                                    |
-| ----------- | --------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `~/.claude/projects/<slug>/memory/MEMORY.md`        | `~/.claude/skills/`                               | 24.4KB index read limit                                                                                                                                   |
-| Codex       | AGENTS.md chain                                     | `~/.agents/skills/`                               | ~32KiB `project_doc_max_bytes`; MEMORY.md not read                                                                                                        |
-| OpenCode    | AGENTS.md / CLAUDE.md (loaded in full)              | `~/.config/opencode/skills/` or `.claude/skills/` | skill description always loaded: keep it short                                                                                                            |
-| Muse        | its own MEMORY.md (native read_memory)              | already sees `~/.claude/skills/`                  | no cutoff at 40KB (measured 2026-10-21, 401 lines); higher untested. Prefers its own topic files; use thrum IDs only for rules shared with other runtimes |
-| Cursor      | `.cursor/rules/<name>.mdc` with `alwaysApply: true` | `.cursor/skills/`                                 | always-apply text loads in full, so this saves the most                                                                                                   |
-| Copilot     | AGENTS.md or the Copilot plugin                     | `~/.copilot/installed-plugins/`                   | ~41KB output cap on prime                                                                                                                                 |
-| AGY         | AGENTS.md / GEMINI.md / `.agents/rules/`            | `.agents/skills/`                                 | 24KB per file, 20k-token rules budget; tool is `run_command`                                                                                              |
-
-Each box needs its own installed copy in its runtime's skill location, and thrum
-memory IDs are local to each box's daemon.
+Before configuring or locating the trigger index, skill directory, or size
+limits on another runtime (Claude Code, Codex, OpenCode, Muse, Cursor, Copilot,
+AGY), read `resources/runtime-survey.md`.
 
 ### Licensing
 
-`thrum memory create` needs the memory.substrate entitlement. The helper checks
-it through the daemon: a `thrum memory edit` on a probe ID returns "not found"
-only when the entitlement is granted, because the gate runs before the lookup
-and nothing is written. The check does not look at the license tier, so any tier
-that the server grants the feature to proceeds. Without the entitlement the
-helper prints "needs Thrum Pro (free for eligible public repositories)", exits
-7, and changes nothing: no record and no index change.
-
-### Improving this skill
-
-If a trigger fails to stop a wrong action, or a step here is unclear, fix this
-file in the same turn and note what changed.
+`thrum memory create` requires the `memory.substrate` entitlement (checked by
+the helper via `thrum memory edit` on a probe ID; any granted tier proceeds).
+Without it, the helper prints
+`"needs Thrum Pro (free for eligible public repositories)"`, exits 7, and
+changes nothing.

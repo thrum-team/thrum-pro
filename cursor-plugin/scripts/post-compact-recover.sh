@@ -217,14 +217,14 @@ elif command -v thrum >/dev/null 2>&1; then
       while [ "$_attempt" -le 3 ]; do
         # `|| _rc=$?` keeps a failing send from tripping this file's `set -e`.
         _rc=0
-        thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" >/dev/null 2>&1 || _rc=$?
+        _send_out=$(thrum tmux send "$NUDGE_TMUX_SESSION" "$NUDGE_TEXT" 2>&1) || _rc=$?
         if [ "$_rc" -eq 0 ]; then break; fi
         if [ "$_rc" -eq 3 ] || [ "$_rc" -eq 4 ]; then
-          nudge_log "tmux send rc=${_rc} for ${NUDGE_TMUX_SESSION}: text typed but Enter withheld/unknown — NOT retrying; inspect the pane"
+          nudge_log "tmux send rc=${_rc} for ${NUDGE_TMUX_SESSION}: text typed but Enter withheld/unknown — NOT retrying; inspect the pane${_send_out:+ (output: ${_send_out})}"
           break
         fi
         if [ "$_attempt" -eq 3 ]; then
-          nudge_log "tmux send failed rc=${_rc} after 3 attempts for ${NUDGE_TMUX_SESSION} — post-compact resume nudge NOT delivered"
+          nudge_log "tmux send failed rc=${_rc} after 3 attempts for ${NUDGE_TMUX_SESSION} — post-compact resume nudge NOT delivered${_send_out:+ (output: ${_send_out})}"
           break
         fi
         _attempt=$((_attempt + 1))

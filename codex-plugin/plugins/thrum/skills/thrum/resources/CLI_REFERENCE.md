@@ -85,6 +85,10 @@ file (`--body-file`) with a QUOTED heredoc (`<<'EOF'`) to disable all shell
 interpretation. The three body sources are mutually exclusive. A single trailing
 newline is stripped from stdin/file bodies.
 
+A message body is limited to 40 KB by default (`daemon.max_message_body_bytes`
+changes the limit). A longer inbound email is cut in the message and stays whole
+in the mailbox.
+
 Flags:
 
 ```text
@@ -442,6 +446,18 @@ Flags:
 
 ---
 
+### agent wake
+
+```bash
+thrum agent wake <name>                        # Wake a sleeping agent (same as --agent <name>)
+thrum agent wake <name> --reason "..."         # Text delivered to the woken agent
+```
+
+A stale or sleeping agent with an intact worktree and no restart snapshot starts
+fresh. There is no default to the calling agent.
+
+---
+
 ## Coordination
 
 ```bash
@@ -474,6 +490,23 @@ thrum queue show <id>                          # Show one bundle
 See the `using-thrum-state` and `using-the-queue` skills for when and how to use
 them.
 
+If the daemon is unreachable, `thrum prime` says so on stderr and exits
+non-zero.
+
+---
+
+## Permissions
+
+```bash
+thrum permissions pending                      # Pending permission prompts on this box (read-only)
+thrum permissions pending --agent <name>       # Only one agent's prompts
+thrum permissions pending --json
+```
+
+A prompt marked `[human hold]` is reserved for the owner to approve: a reply
+from an agent cannot approve it. For an agent on another box, run the command on
+that box.
+
 ---
 
 ## Daemon
@@ -501,6 +534,10 @@ Note: `--foreground` flag does NOT exist. Daemon always starts in background.
 ## Init
 
 `thrum init` also automatically starts the daemon if it is not already running.
+After a successful init, thrum prints a tip about encrypting backups with a
+passphrase (not with `--quiet`, `--json`, `--skills` or `--dry-run`, on a silent
+re-init of an initialized repository, or in a git worktree redirected to the
+main repository).
 
 ```bash
 thrum init                                     # On a TTY: launches the interactive wizard. Non-TTY: legacy silent path.
@@ -940,11 +977,10 @@ Teardown refuses a worktree that is in use. Stop the agent first
 A `<name>` must match a registered worktree under the worktree root; a `<path>`
 (contains `/`) names any registered git worktree of this repo.
 
-When `--name`, `--role`, and `--module` are all provided, a tmux session is
-created with the worktree as cwd and quickstart runs inside the pane (PID
-isolation). The agent identity is registered, but **the runtime is NOT started
-yet** — follow up with `thrum tmux launch <name>` to start the agent. The output
-explicitly shows the next-step launch command.
+When `--name` and `--role` are provided (`--module` is optional), a tmux session
+is created with the worktree as cwd, quickstart runs inside the pane (PID
+isolation) and the runtime is launched: the agent is running when the command
+returns. No separate `thrum tmux launch` is needed.
 
 If the agent flags are omitted, the worktree is created with redirects only and
 the output shows the full `tmux create` command needed to register an agent

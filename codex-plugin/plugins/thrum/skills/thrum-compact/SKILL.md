@@ -131,17 +131,17 @@ does not apply).
 #### 4. Verify your snapshot, then fire /compact (ONE block)
 
 > ✅ **Use the SINGLE-call self-send form below — it is required, not
-> stylistic.** `thrum tmux send` (OD-5 = B; supersedes `thrum tmux key`, which
-> is being retired) takes exactly ONE client call: the daemon types the text,
-> waits a settle gap, checks for a pending dialog, and only then sends the
-> confirming Enter — all server-side, in that order, within the SAME call. There
-> is no separate `key --type` + `key Enter` pair to race, because there is no
-> second client call: a client-side race is structurally impossible here, not
-> merely avoided by convention. 🔴 **Never issue two separate calls (one for the
-> text, one for Enter)** — that shape is what the retired `tmux key` two-step
-> form did, and it is what produced a truncated `/compac` → invalid command →
-> silent no-op (measured). A single `thrum tmux send "$SESSION" "<command>"`
-> call has no such split to make.
+> stylistic.** `thrum tmux send` (OD-5 = B; supersedes the retired thrum tmux
+> key) takes exactly ONE client call: the daemon types the text, waits a settle
+> gap, checks for a pending dialog, and only then sends the confirming Enter —
+> all server-side, in that order, within the SAME call. There is no separate
+> `key --type` + `key Enter` pair to race, because there is no second client
+> call: a client-side race is structurally impossible here, not merely avoided
+> by convention. 🔴 **Never issue two separate calls (one for the text, one for
+> Enter)** — that shape is what the retired `tmux key` two-step form did, and it
+> is what produced a truncated `/compac` → invalid command → silent no-op
+> (measured). A single `thrum tmux send "$SESSION" "<command>"` call has no such
+> split to make.
 
 Firing `/compact` before the Step 3 Write lands compacts a pre-write context and
 resumes from a stale/blank file — the exact failure this command prevents. This

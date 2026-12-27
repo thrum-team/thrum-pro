@@ -56,6 +56,10 @@ When nothing relevant is found, answer `NOT FOUND in <scope> since <window>` wit
 answer from general knowledge, and never infer an answer from a snippet you did not read. A search that
 returned `(partial: index catching up...)` or `session was pruned by retention` is reported as a caveat.
 
+OpenCode 2.x sessions are not yet in transcript search or the Conversation view. A session resumed on 2.x shows only
+its history from before. An empty result for OpenCode 2.x work is not proof of absence: when the question may
+concern such work, say so as a caveat.
+
 ## Agents on another box
 
 `thrum transcript search` defaults to your own agent; `--all` covers every agent on this box; `--agent` reaches an

@@ -3,6 +3,8 @@ name: thrum-compact
 description: "Stage and verify a comprehensive snapshot, settle owned background tasks, then compact this tmux session in place. Use for designer or architect work needing wire contracts, a capability matrix, and design rationale."
 ---
 
+Thrum submits this command for you right after its request notice in this pane; if there is no notice, the user typed it.
+
 # Compact (16-section snapshot)
 
 Compose a comprehensive 16-section prose continuation, write it directly to your
@@ -120,8 +122,7 @@ is not torn down, so `/thrum:sleep`'s teardown-loss risk does not apply).
 ### 4. Verify your snapshot, then fire /compact (ONE block)
 
 > ✅ **Use the SINGLE-call self-send form below — it is required, not stylistic.**
-> `thrum tmux send` (OD-5 = B; supersedes `thrum tmux key`,
-> which is being retired) takes exactly ONE client call: the daemon
+> `thrum tmux send` (OD-5 = B; supersedes the retired thrum tmux key) takes exactly ONE client call: the daemon
 > types the text, waits a settle gap, checks for a pending dialog, and only then
 > sends the confirming Enter — all server-side, in that order, within the SAME
 > call. There is no separate `key --type` + `key Enter` pair to race, because

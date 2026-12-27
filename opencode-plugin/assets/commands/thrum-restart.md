@@ -3,6 +3,8 @@ name: thrum-restart
 description: "Save a comprehensive 16-section restart snapshot and prepare for session restart. Use for designer/architect-grade handoffs needing wire contracts, capability matrix, anticipated Q&A, and design rationale."
 ---
 
+Thrum submits this command for you right after its request notice in this pane; if there is no notice, the user typed it.
+
 # Session Restart (16-section snapshot)
 
 Compose a comprehensive 16-section prose continuation, write it directly to your
