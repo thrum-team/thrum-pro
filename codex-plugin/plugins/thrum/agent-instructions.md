@@ -99,7 +99,7 @@ Send a short status:
 > `~/.codex/plugins/cache/thrum-marketplace/thrum/<version>/`. Restart codex and
 > approve the 8 hooks (choose "Trust all and continue", or `/hooks`; repeat after
 > every plugin upgrade). Before the first Codex session, run a normal command such
-> as `thrum whoami` in a terminal and type yes to accept the EULA, or the hooks
+> as `thrum runtime list` in a terminal and type yes to accept the EULA, or the hooks
 > fail with "EULA not accepted". Detailed steps in the script's output above and in INSTALL.md.
 
 ## What to do if it fails

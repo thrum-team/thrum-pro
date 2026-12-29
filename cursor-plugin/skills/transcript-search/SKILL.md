@@ -10,21 +10,22 @@ same.
 
 `thrum transcript search` defaults to your own agent; `--all` covers every agent on this box; `--agent` reaches a
 remote agent homed on another connected, peered and allowed daemon (the narrower search for one remote agent);
-`--all-daemons` covers all connected, peered and allowed daemons. A daemon listed as "not searched" was NOT covered,
+`--daemon a,b` searches every agent on only the named daemons or hosts (accepts daemon id or host name; mutually
+exclusive with `--all-daemons`, `--all`, `--worktree`, `--agent`); `--all-daemons` covers all connected, peered and
+allowed daemons. A daemon listed as "not searched" was NOT covered,
 so never report NOT FOUND for it. `thrum transcript show` is local-only: open a remote hit by asking an agent on that
 machine. Transcript search is a Pro feature.
 
-OpenCode 2.x sessions are not yet in transcript search or the Conversation view. A session resumed on 2.x shows only
-its history from before. An empty result for OpenCode 2.x work is not proof of absence.
-
 ## Workflow
 
-1. Count first: `thrum transcript search --count <query>`. It prints a total and, while the count is exact, matches per
-   agent, with no snippets.
-2. Narrow with `--agent`, `--worktree`, `--since`, `--until`, `--runtime` or `--in`.
-3. Search with a small limit: `thrum transcript search --limit 5 <query>`.
+1. Count first: `thrum transcript search --all-daemons --count <query>` (or `--daemon a,b` / `--agent` / `--worktree`
+   when narrowed to a specific computer or scope). It prints a total and, while the count is exact, matches per agent,
+   with no snippets.
+2. Narrow with `--daemon`, `--agent`, `--worktree`, `--since`, `--until`, `--runtime` or `--in`.
+3. Search with a small limit using the same scope flag: `thrum transcript search --all-daemons --limit 5 <query>`.
 4. Read one or two windows only: `thrum transcript show <runtime>:<session>:<seq>`.
-5. Run this workflow yourself only for a yes/no existence check (step 1 alone is enough). For any question about
+5. Run this workflow yourself only for a yes/no existence check (step 1 alone is enough; use `--all-daemons` when the
+   question names no computer). For any question about
    the past, use the `history-search` skill: a sub-agent runs steps 1-4 and returns a short cited answer. Never
    paste raw transcript text back into your own context.
 
@@ -35,7 +36,9 @@ A hit starting with `[diff]` is a file path touched by an edit; `[subagent]` is 
 
 - With no scope flag the search covers your own agent.
 - `--agent a,b` searches those agents. `--worktree w1,w2` searches sessions in those worktrees. `--all` searches every
-  agent on this box. The three are mutually exclusive.
+  agent on this box. `--daemon a,b` searches every agent on the named daemons/hosts (mutually exclusive with
+  `--all-daemons`, `--all`, `--worktree`, `--agent`). The local scope flags (`--agent`, `--worktree`, `--all`) are
+  mutually exclusive.
 - When several agents share one worktree, each session is attributed to only one of them. `--worktree` finds all of
   those sessions; `--agent` may miss some. Use `--worktree` when an expected session does not appear.
 - `--since` and `--until` take `7d`, `24h`, an RFC3339 time or `YYYY-MM-DD` (UTC; `--until` covers the whole day).

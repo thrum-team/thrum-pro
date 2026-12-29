@@ -1,5 +1,6 @@
 # Thrum Pro
-> **This is the release-candidate (`rc`) branch. It currently serves the same plugin as `main`: the stable 1.3.3.**
+> **This is the release-candidate (`rc`) branch. It serves plugin 1.3.4-rc.1; the stable plugin on `main` is 1.3.3.**
+> New here: the history search skills cover all connected computers, not only this one.
 > The default marketplace reads `main` (the stable plugin). To get the rc plugin:
 >
 > **Claude Code**
@@ -12,7 +13,7 @@
 >
 > **Codex:** `codex plugin marketplace remove thrum-marketplace; codex plugin marketplace add thrum-team/thrum-pro@rc && codex plugin add thrum@thrum-marketplace`
 > **Muse:** `muse plugins marketplace remove leonletto; muse plugins marketplace add leonletto 'https://github.com/thrum-team/thrum-pro.git#rc' && muse plugins remove thrum; muse plugins install thrum@leonletto && muse plugins approve thrum`
-> **OpenCode:** use `"opencode-thrum-pro@rc"` in the `plugin` list (OpenCode 1) or the `plugins` list (OpenCode 2) of `opencode.json` (0.1.59-rc.2 on npm). If you used `@rc` before, first remove the old copy: `rm -r ~/.cache/opencode/packages/opencode-thrum-pro@rc` (OpenCode 1) or `rm -r ~/.cache/opencode/npm/opencode-thrum-pro@rc` (OpenCode 2). Then restart each OpenCode agent; if you start OpenCode 2 yourself, run `opencode service restart`. To go back to stable, use `"opencode-thrum-pro"`.
+> **OpenCode:** use `"opencode-thrum-pro@rc"` in the `plugin` list (OpenCode 1) or the `plugins` list (OpenCode 2) of `opencode.json` (0.1.60-rc.1 on npm). If you used `@rc` before, first remove the old copy: `rm -r ~/.cache/opencode/packages/opencode-thrum-pro@rc` (OpenCode 1) or `rm -r ~/.cache/opencode/npm/opencode-thrum-pro@rc` (OpenCode 2). Then restart each OpenCode agent; if you start OpenCode 2 yourself, run `opencode service restart`. To go back to stable, use `"opencode-thrum-pro"`.
 > **Copilot:** `copilot plugin marketplace remove thrum --force; copilot plugin marketplace add 'https://github.com/thrum-team/thrum-pro.git#rc' && copilot plugin install thrum@thrum`
 > **Cursor:** `agent plugin marketplace remove thrum; agent plugin marketplace add --git-ref rc https://github.com/thrum-team/thrum-pro.git`, then install `thrum` again from `/plugin` → **Marketplace**. The marketplace belongs to your Cursor account, so this can affect every machine signed in to it.
 

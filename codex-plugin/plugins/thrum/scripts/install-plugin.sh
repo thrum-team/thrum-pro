@@ -19,7 +19,7 @@
 #   4. Restart codex one more time. The SessionStart hook will fire and
 #      auto-load the thrum prime briefing.
 #   Before the first codex session, accept the Thrum EULA once (run a normal
-#   command such as thrum whoami in a terminal and type yes); see INSTALL.md
+#   command such as thrum runtime list in a terminal and type yes); see INSTALL.md
 #   "Accept the EULA before the first Codex session".
 #
 # Environment overrides:
@@ -377,7 +377,7 @@ Next steps (interactive — only the user can do these):
      Repeat this step after every plugin upgrade.
   4. Restart codex again. SessionStart hook will auto-load the thrum prime briefing.
 
-Before your first codex session, accept the Thrum EULA once: run a normal command such as thrum whoami
+Before your first codex session, accept the Thrum EULA once: run a normal command such as thrum runtime list
 in a terminal and type yes (see INSTALL.md, "Accept the EULA before the first Codex session").
 
 To upgrade later, re-run the one-shot installer (idempotent):

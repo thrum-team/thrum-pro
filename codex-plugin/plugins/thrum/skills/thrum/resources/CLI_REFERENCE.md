@@ -258,7 +258,7 @@ Flags:
 --name string            Human-readable agent name (defaults to role_hash)
 --display string         Display name for the agent (no automatic display)
 --intent string          Initial work intent description
---runtime string         Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell
+--runtime string         Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell, cli-only
 --preamble-file string   Custom preamble file to compose with default preamble
 --no-init                Skip runtime config generation, just register agent
 --force                  Force runtime config reinitialization; project instruction files are preserved
@@ -712,7 +712,7 @@ thrum backup plugin remove --name myplugin
 ## Peer
 
 ```bash
-thrum peer add --type <tailscale|local|network>   # Start pairing: shows a peercode (16-digit code), blocks 5min; --type is REQUIRED
+thrum peer add --type <tailscale|local|network>   # Start pairing: shows a peercode (16-digit code; --type network appends -<64-hex-root-fingerprint> verified before sending the code, typed 16 digits still work), blocks 5min; --type is REQUIRED
 thrum peer add --type <type> --profile phone   # Pair a phone; held until you approve it
 thrum peer join <peercode> --type <tailscale|local|network|repair>   # --type is REQUIRED
 thrum peer list                                # List paired peers
@@ -758,7 +758,7 @@ thrum runtime set-default <name>               # Set the default runtime preset
 ```
 
 Supported runtimes: `claude`, `codex`, `opencode`, `cursor`, `copilot`,
-`antigravity`, `muse`, `shell`
+`antigravity`, `muse`, `shell`, `cli-only`
 
 ---
 
@@ -892,7 +892,7 @@ failure leaves the original session alive.
 --role string      Agent role (required unless --no-agent)
 --module string    Agent module (required unless --no-agent)
 --intent string    Initial work intent description
---runtime string   Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell
+--runtime string   Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell, cli-only
 --no-agent         Skip agent registration (create session only)
 --force            Re-register even if agent exists; kill and recreate an existing session
 ```
@@ -952,7 +952,7 @@ thrum worktree list                                  # List worktrees with agent
 --role string         Agent role
 --module string       Agent module
 --intent string       Initial work intent description
---runtime string      Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell
+--runtime string      Runtime preset: claude, codex, opencode, cursor, copilot, antigravity, muse, shell, cli-only
 ```
 
 `worktree teardown` flags:

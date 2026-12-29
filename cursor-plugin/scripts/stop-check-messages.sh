@@ -43,6 +43,7 @@ case "$STOP_RUNTIME" in
     fi
     PROJECT_DIR=$(echo "$INPUT" | jq -r '.cwd // "."')
     PROJECT_DIR=$(thrum_project_root "$PROJECT_DIR")
+    THRUM_BACKGROUND_LISTENER="${THRUM_BACKGROUND_LISTENER:-0}"
     ;;
   cursor) PROJECT_DIR="${CURSOR_PROJECT_DIR:-${CLAUDE_PROJECT_DIR:-.}}" ;;
   *) PROJECT_DIR="${CLAUDE_PROJECT_DIR:-.}" ;;

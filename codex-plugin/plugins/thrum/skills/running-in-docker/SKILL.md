@@ -76,11 +76,9 @@ Fresh runtimes in a container may block on interactive first-run prompts
 - **Other runtimes:** Pre-seed any required non-interactive / first-run state
   before launching agents in tmux.
 
-### Credentials and Claude Code Rules
+### Credentials
 
-- Credentials are delivered by the parent via Thrum's vault over the pairing.
-  Never use host bind mounts, image layers, or build args for credentials.
-- **Claude Code:**
-  - `ANTHROPIC_API_KEY` must be absent.
-  - Only one credential source is allowed: `CLAUDE_CODE_OAUTH_TOKEN` delivered
-    from the vault (no second credential source).
+Deliver credentials via Thrum's vault (`--credential` / `thrum vault assign`) or
+by piping an API key from a `0600` host file into the runtime's settings in the
+container — never via host bind mounts, image layers, or build args. Only one
+credential source at a time.

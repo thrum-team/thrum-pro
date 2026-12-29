@@ -118,6 +118,39 @@ async function cleanLegacyFlatInstall(
   await log(`Removed ${removed} legacy flat pro skill dirs under ${skillsDir}`)
 }
 
+export async function retireRemovedSkills(
+  configDir: string,
+  installRoot: string,
+  version: string,
+  shipped: ReadonlySet<string>,
+  log: (msg: string, level?: "info" | "warn") => Promise<unknown>,
+): Promise<void> {
+  if (shipped.size === 0) return
+  let entries: fs.Dirent[]
+  try {
+    entries = fs.readdirSync(installRoot, { withFileTypes: true })
+  } catch {
+    return
+  }
+  const leftovers = entries.filter((e) => e.isDirectory() && !shipped.has(e.name)).map((e) => e.name)
+  if (leftovers.length === 0) return
+  const destRoot = path.join(configDir, "thrum-retired-skills", `${version}-${new Date().toISOString().replace(/[:.]/g, "-")}`)
+  try {
+    fs.mkdirSync(destRoot, { recursive: true })
+  } catch (err) {
+    await log(`Failed to create retirement dir ${destRoot}: ${err instanceof Error ? err.message : String(err)}`, "warn")
+    return
+  }
+  for (const name of leftovers) {
+    try {
+      fs.renameSync(path.join(installRoot, name), path.join(destRoot, name))
+      await log(`Retired removed skill ${name} to ${destRoot}`)
+    } catch (err) {
+      await log(`Failed to retire skill ${name}: ${err instanceof Error ? err.message : String(err)}`, "warn")
+    }
+  }
+}
+
 export async function installAssets(
   ctx: PluginInput,
   opts: { skillsSubdir?: string } = {},
@@ -141,9 +174,9 @@ export async function installAssets(
     // Not installed yet
   }
 
-  const log = (msg: string) =>
+  const log = (msg: string, level: "info" | "warn" = "info") =>
     ctx.client.app.log({
-      body: { service: "opencode-thrum", level: "info", message: msg },
+      body: { service: "opencode-thrum", level, message: msg },
     })
 
   if (subdir !== DEFAULT_SKILLS_SUBDIR) {
@@ -151,12 +184,14 @@ export async function installAssets(
   }
 
   // Copy each skill subdirectory
+  const shipped = new Set<string>()
   const assetsSkillsDir = path.join(ASSETS_DIR, "skills")
   if (fs.existsSync(assetsSkillsDir)) {
     for (const entry of fs.readdirSync(assetsSkillsDir, {
       withFileTypes: true,
     })) {
       if (!entry.isDirectory()) continue
+      shipped.add(entry.name)
       const src = path.join(assetsSkillsDir, entry.name)
       // Open-core keeps its historical flat layout (skills/<name>); only a
       // non-default subdir (pro) nests skills under skills/<subdir>/.
@@ -167,6 +202,10 @@ export async function installAssets(
       copyDirRecursive(src, dest)
       await log(`Installed skill: ${entry.name}`)
     }
+  }
+
+  if (subdir !== DEFAULT_SKILLS_SUBDIR) {
+    await retireRemovedSkills(configDir, installRoot, currentVersion, shipped, log)
   }
 
   // Copy commands

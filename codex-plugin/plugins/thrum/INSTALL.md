@@ -238,9 +238,9 @@ Codex hook has no terminal to ask in. Without an acceptance on record, every
 hook fails with `thrum: EULA not accepted`, and the `PreToolUse` guard denies
 the first tool call. Accept it once, before starting Codex:
 
-- in a terminal, run a normal command such as `thrum whoami`, read the prompt
+- in a terminal, run a normal command such as `thrum runtime list`, read the prompt
   and type `yes`; or
-- without a terminal, read the EULA and the Terms of Service and run `THRUM_ACCEPT_EULA=1 thrum whoami` to accept both.
+- without a terminal, read the EULA and the Terms of Service and run `THRUM_ACCEPT_EULA=1 thrum runtime list` to accept both.
   Starting Codex with that variable also records acceptance when the first hook runs.
 
 The acceptance is recorded under `~/.thrum/license/` and later sessions need no
