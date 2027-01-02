@@ -35,6 +35,10 @@
     ]
   },
   "owner_authorized_exceptions": {
+    "antigravity": [
+      "/private/tmp",
+      "~/.thrum/worktrees"
+    ],
     "claude": [
       "/private/tmp"
     ],

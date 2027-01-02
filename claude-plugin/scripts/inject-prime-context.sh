@@ -85,6 +85,9 @@ thrum_path=$(command -v thrum || true)
 if [[ ! -f "$thrum_path" || ! -x "$thrum_path" ]]; then
   exit 0
 fi
+_r=$(pwd -P); _h=${HOME%/}
+if [ -n "${THRUM_HOME:-}" ] && [ -d "${THRUM_HOME%/}/.thrum" ]; then _r="${THRUM_HOME%/}"; fi
+while [ ! -d "$_r/.thrum" ] || [ "$_r" = "$_h" ]; do [ "$_r" = / ] && exit 0; _r=$(dirname "$_r"); done
 
 # The help probe must finish within three seconds on both Linux and macOS.
 PRIME_VERSION_ARGS=()

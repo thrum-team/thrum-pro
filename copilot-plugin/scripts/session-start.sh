@@ -75,6 +75,9 @@ export SCRIPT_DIR PLUGIN_ROOT
 if ! command -v thrum >/dev/null 2>&1; then
   exit 0
 fi
+_r=$(pwd -P); _h=${HOME%/}
+if [ -n "${THRUM_HOME:-}" ] && [ -d "${THRUM_HOME%/}/.thrum" ]; then _r="${THRUM_HOME%/}"; fi
+while [ ! -d "$_r/.thrum" ] || [ "$_r" = "$_h" ]; do [ "$_r" = / ] && exit 0; _r=$(dirname "$_r"); done
 
 HAVE_JQ=0
 if command -v jq >/dev/null 2>&1; then
